@@ -4640,6 +4640,15 @@ export type Database = {
           sort_order: number
         }[]
       }
+      move_personnel_to_groups: {
+        Args: {
+          p_from_group_ids: string[]
+          p_organization_id: string
+          p_personnel_ids: string[]
+          p_to_group_ids: string[]
+        }
+        Returns: string[]
+      }
       onboarding_template_training_type_matches: {
         Args: { p_organization_id: string; p_training_type_id: string }
         Returns: boolean
@@ -5208,6 +5217,15 @@ export type Database = {
           saved_last_name: string
           saved_rank: string
         }[]
+      }
+      set_personnel_field: {
+        Args: {
+          p_field: string
+          p_organization_id: string
+          p_personnel_ids: string[]
+          p_value: string
+        }
+        Returns: string[]
       }
       set_rating_scheme_entry_archived: {
         Args: {

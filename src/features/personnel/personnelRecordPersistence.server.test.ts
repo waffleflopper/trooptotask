@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import type { SupabaseClient } from '$lib/server/database';
 import { personnelProvider } from './test-support/personnelProvider';
 import { createSupabasePersonnelRecordPersistence } from './personnelRecordPersistence.server';
 const SAVED = {
@@ -103,76 +104,61 @@ describe('ordinary Personnel records', () => {
 				'Read timed out'
 			);
 		});
+	});
 
-		it('moves 250 People in updates of at most 100 ids and answers with everyone moved', async () => {
-			const { state, port } = reading(250);
+	describe('a bulk write', () => {
+		const ids = Array.from({ length: 1000 }, (_, index) => `person-${String(index).padStart(4, '0')}`);
+		const writer = (answer: { data: string[] | null; error: { code?: string; message: string } | null }) => {
+			const rpc = vi.fn().mockResolvedValue(answer);
+			return { rpc, port: createSupabasePersonnelRecordPersistence({ rpc } as unknown as SupabaseClient, 'org-a') };
+		};
+
+		it('moves 1000 People from several Groups in one database call, with the ids in the call and not in an address', async () => {
+			const { rpc, port } = writer({ data: ids, error: null });
 
 			const moved = await port.moveToGroup(
-				people(250).map((person) => person.id),
-				'bravo',
-				{ groupId: 'alpha' }
+				ids.map((id, index) => ({ id, fromGroupId: index % 3 === 0 ? null : 'alpha', toGroupId: 'bravo' }))
 			);
 
-			const writes = state.requests.filter((op) => op.method === 'PATCH');
-			expect(writes.map((op) => idsIn(op.url).length)).toEqual([100, 100, 50]);
-			expect(moved).toHaveLength(250);
-			expect(state.rows.personnel.every((row) => row.group_id === 'bravo')).toBe(true);
+			expect(moved).toEqual(ids);
+			expect(rpc).toHaveBeenCalledOnce();
+			const [name, args] = rpc.mock.calls[0];
+			expect(name).toBe('move_personnel_to_groups');
+			expect(args).toMatchObject({ p_organization_id: 'org-a', p_personnel_ids: ids });
+			expect(args.p_from_group_ids).toHaveLength(1000);
+			expect(args.p_from_group_ids.slice(0, 2)).toEqual([null, 'alpha']);
+			expect(args.p_to_group_ids).toEqual(Array(1000).fill('bravo'));
 		});
 
-		it('keeps the updates that saved and rejects when a later one fails, so the caller cannot report success', async () => {
-			const { state, port } = reading(250);
-			state.failure = (op) =>
-				op.method === 'PATCH' && idsIn(op.url).includes('person-0100')
-					? { code: '57014', message: 'Write timed out', status: 500 }
-					: null;
+		it('sets a field for 1000 People in one database call, by the column name', async () => {
+			const { rpc, port } = writer({ data: ids, error: null });
 
+			expect(await port.setEditableField([...ids, ...ids], { field: 'clinicRole', value: 'Medic' })).toEqual(ids);
+
+			expect(rpc.mock.calls).toEqual([
+				[
+					'set_personnel_field',
+					{ p_organization_id: 'org-a', p_personnel_ids: ids, p_field: 'clinic_role', p_value: 'Medic' }
+				]
+			]);
+		});
+
+		it('rejects with the database error, so no caller reports a save', async () => {
+			const refused = { code: '23514', message: 'The database refused one Person' };
 			await expect(
-				port.moveToGroup(
-					people(250).map((person) => person.id),
-					'bravo'
-				)
-			).rejects.toThrow('Write timed out');
-
-			expect(state.rows.personnel.filter((row) => row.group_id === 'bravo')).toHaveLength(100);
+				writer({ data: null, error: refused }).port.moveToGroup([{ id: 'a', fromGroupId: null, toGroupId: 'b' }])
+			).rejects.toThrow('The database refused one Person');
+			await expect(
+				writer({ data: null, error: refused }).port.setEditableField(['a'], { field: 'mos', value: '68W' })
+			).rejects.toThrow('The database refused one Person');
 		});
 
-		it('repeating a move that stopped part way finishes it and answers for everyone', async () => {
-			const { state, port } = reading(250);
-			const ids = people(250).map((person) => person.id);
-			let failing = true;
-			state.failure = (op) =>
-				failing && op.method === 'PATCH' && idsIn(op.url).includes('person-0200')
-					? { code: '57014', message: 'Write timed out', status: 500 }
-					: null;
-			await expect(port.moveToGroup(ids, 'bravo')).rejects.toThrow('Write timed out');
-			failing = false;
+		it('calls nothing for an empty list', async () => {
+			const { rpc, port } = writer({ data: [], error: null });
 
-			const moved = await port.moveToGroup(ids, 'bravo');
-
-			expect(moved).toHaveLength(250);
-			expect(state.rows.personnel.every((row) => row.group_id === 'bravo')).toBe(true);
-		});
-
-		it('sets a field for 250 People in updates of at most 100 ids and reports each one updated', async () => {
-			const { state, port } = reading(250);
-
-			const updated = await port.setEditableField(
-				people(250).map((person) => person.id),
-				{ field: 'mos', value: '68X' }
-			);
-
-			const writes = state.requests.filter((op) => op.method === 'PATCH');
-			expect(writes.map((op) => idsIn(op.url).length)).toEqual([100, 100, 50]);
-			expect(updated).toHaveLength(250);
-			expect(state.rows.personnel.every((row) => row.mos === '68X')).toBe(true);
-		});
-
-		it('does nothing for an empty list', async () => {
-			const { state, port } = reading(1);
-
-			expect(await port.moveToGroup([], 'bravo')).toEqual([]);
+			expect(await port.moveToGroup([])).toEqual([]);
 			expect(await port.setEditableField([], { field: 'mos', value: '68X' })).toEqual([]);
-			expect(state.requests).toEqual([]);
+			expect(rpc).not.toHaveBeenCalled();
 		});
 	});
 });

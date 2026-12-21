@@ -164,17 +164,15 @@ export async function moveGroupMembers(
 	for (const currentGroup of new Set(active.map((person) => person.groupId))) await manageRecords(currentGroup);
 
 	const already = active.filter((person) => person.groupId === groupId).map((person) => person.id);
-	const bySource = new Map<string | null, string[]>();
-	for (const person of active)
-		if (person.groupId !== groupId) bySource.set(person.groupId, [...(bySource.get(person.groupId) ?? []), person.id]);
-	const moves = await Promise.all(
-		[...bySource].map(async ([from, members]) => ({
-			from,
-			moved: await ctx.personnel.moveToGroup(members, groupId, { groupId: from })
-		}))
+	const wasIn = new Map(active.map((person) => [person.id, person.groupId]));
+	// One call for everyone, from every source Group, so a database error leaves nobody moved.
+	const moved = await ctx.personnel.moveToGroup(
+		active
+			.filter((person) => person.groupId !== groupId)
+			.map((person) => ({ id: person.id, fromGroupId: person.groupId, toGroupId: groupId }))
 	);
 	const previousGroupIds: Record<string, string | null> = {};
-	for (const { from, moved } of moves) for (const id of moved) previousGroupIds[id] = from;
+	for (const id of moved) previousGroupIds[id] = wasIn.get(id) ?? null;
 	const inGroup = new Set([...already, ...Object.keys(previousGroupIds)]);
 	return {
 		groupId,
@@ -225,20 +223,13 @@ export async function undoGroupMembers(
 			.map((group) => group.id)
 	);
 
-	const pairs = new Map<string, { from: string | null; to: string | null; ids: string[] }>();
-	for (const move of moves) {
-		if (move.toGroupId && !existing.has(move.toGroupId)) continue;
-		const key = `${move.fromGroupId}>${move.toGroupId}`;
-		const pair = pairs.get(key) ?? { from: move.fromGroupId, to: move.toGroupId, ids: [] };
-		pair.ids.push(move.personnelId);
-		pairs.set(key, pair);
-	}
+	// One call for everyone, so a database error leaves nobody restored.
 	const restored = new Set(
-		(
-			await Promise.all(
-				[...pairs.values()].map((pair) => ctx.personnel.moveToGroup(pair.ids, pair.to, { groupId: pair.from }))
-			)
-		).flat()
+		await ctx.personnel.moveToGroup(
+			moves
+				.filter((move) => !move.toGroupId || existing.has(move.toGroupId))
+				.map((move) => ({ id: move.personnelId, fromGroupId: move.fromGroupId, toGroupId: move.toGroupId }))
+		)
 	);
 	const ids = moves.map((move) => move.personnelId);
 	return { restoredIds: ids.filter((id) => restored.has(id)), changedIds: ids.filter((id) => !restored.has(id)) };

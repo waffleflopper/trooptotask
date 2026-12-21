@@ -57,6 +57,7 @@ async function recordsOrganization() {
 		orgId,
 		alpha,
 		bravo,
+		operatorClient: operator,
 		operatorRecords: createSupabasePersonnelRecordPersistence(operator, orgId),
 		configurerRecords: createSupabasePersonnelRecordPersistence(configurer, orgId),
 		viewerRecords: createSupabasePersonnelRecordPersistence(viewer, orgId),
@@ -72,6 +73,12 @@ async function recordsOrganization() {
 		},
 		async stored(id: string) {
 			return must(db.service.from('personnel').select('*').eq('id', id).maybeSingle());
+		},
+		async inGroup(groupId: string) {
+			return (await must(db.service.from('personnel').select('id').eq('group_id', groupId))).length;
+		},
+		async withMos(mos: string) {
+			return (await must(db.service.from('personnel').select('id').eq('organization_id', orgId).eq('mos', mos))).length;
 		},
 		async count() {
 			return (await must(db.service.from('personnel').select('id').eq('organization_id', orgId))).length;
@@ -440,65 +447,150 @@ describe('Personnel record updates in Postgres', () => {
 	});
 });
 
-describe('Personnel moves and bulk edits in Postgres', () => {
-	it('moves only active People of the Organization, each once, and answers who moved', async () => {
+const move = (id: string, fromGroupId: string | null, toGroupId: string | null) => ({ id, fromGroupId, toGroupId });
+
+describe('Personnel moves in Postgres', () => {
+	it('moves only active People of the Organization who are still in the Group expected, and answers who moved', async () => {
 		const org = await recordsOrganization();
 		const other = await recordsOrganization();
-		const [first, second, retired] = await org.seed([
+		const [first, second, retired, elsewhere] = await org.seed([
 			{ group_id: org.alpha },
 			{ group_id: org.alpha },
-			{ group_id: org.alpha, archived_at: archivedAt }
+			{ group_id: org.alpha, archived_at: archivedAt },
+			{ group_id: org.bravo }
 		]);
 		const foreign = await other.seedOne({ group_id: other.alpha });
 
-		expect(
-			(await org.operatorRecords.moveToGroup([first, first, retired, foreign, randomUUID()], org.bravo)).sort()
-		).toEqual([first]);
-		expect(await org.operatorRecords.moveToGroup([], org.bravo)).toEqual([]);
-		expect(await org.operatorRecords.moveToGroup([second], null)).toEqual([second]);
+		const moved = await org.operatorRecords.moveToGroup([
+			move(first, org.alpha, org.bravo),
+			move(retired, org.alpha, org.bravo),
+			move(elsewhere, org.alpha, org.bravo),
+			move(foreign, other.alpha, org.bravo),
+			move(randomUUID(), null, org.bravo)
+		]);
 
+		expect(moved).toEqual([first]);
+		expect(await org.operatorRecords.moveToGroup([])).toEqual([]);
+		expect(await org.operatorRecords.moveToGroup([move(second, org.alpha, null)])).toEqual([second]);
 		expect((await org.stored(first))?.group_id).toBe(org.bravo);
 		expect((await org.stored(second))?.group_id).toBeNull();
 		expect((await org.stored(retired))?.group_id).toBe(org.alpha);
+		expect((await org.stored(elsewhere))?.group_id).toBe(org.bravo);
 		expect((await other.stored(foreign))?.group_id).toBe(other.alpha);
 	});
 
-	it('moves only the People still in the Group they were expected to be in', async () => {
+	it('moves People from several Groups, and Unassigned, to different Groups in one call', async () => {
 		const org = await recordsOrganization();
-		const [inAlpha, inBravo, unassigned, retired] = await org.seed([
+		const [inAlpha, inBravo, unassigned] = await org.seed([
 			{ group_id: org.alpha },
 			{ group_id: org.bravo },
-			{ group_id: null },
-			{ group_id: org.alpha, archived_at: archivedAt }
+			{ group_id: null }
 		]);
-		const everyone = [inAlpha, inBravo, unassigned, retired];
 
-		expect(await org.operatorRecords.moveToGroup(everyone, org.bravo, { groupId: org.alpha })).toEqual([inAlpha]);
-		expect(await org.operatorRecords.moveToGroup(everyone, org.alpha, { groupId: null })).toEqual([unassigned]);
-		expect(await org.operatorRecords.moveToGroup(everyone, null, { groupId: org.bravo })).toHaveLength(2);
-
-		expect(await Promise.all(everyone.map(async (id) => (await org.stored(id))?.group_id))).toEqual([
-			null,
-			null,
-			org.alpha,
-			org.alpha
+		const moved = await org.operatorRecords.moveToGroup([
+			move(inAlpha, org.alpha, org.bravo),
+			move(inBravo, org.bravo, null),
+			move(unassigned, null, org.alpha)
 		]);
+
+		expect(moved.sort()).toEqual([inAlpha, inBravo, unassigned].sort());
+		expect(
+			await Promise.all([inAlpha, inBravo, unassigned].map(async (id) => (await org.stored(id))?.group_id))
+		).toEqual([org.bravo, null, org.alpha]);
 	});
 
-	it('moves nobody to a Group of another Organization, and nobody for a viewer or outside a scope', async () => {
+	it('leaves alone a Person who changed Group after it was read, and answers only the others', async () => {
+		const org = await recordsOrganization();
+		const [stayed, changedMeanwhile] = await org.seed([{ group_id: org.alpha }, { group_id: org.alpha }]);
+		await must(db.service.from('personnel').update({ group_id: org.bravo }).eq('id', changedMeanwhile));
+
+		const moved = await org.operatorRecords.moveToGroup([
+			move(stayed, org.alpha, null),
+			move(changedMeanwhile, org.alpha, null)
+		]);
+
+		expect(moved).toEqual([stayed]);
+		expect((await org.stored(changedMeanwhile))?.group_id).toBe(org.bravo);
+	});
+
+	it('moves nobody when one Person cannot move: a Group of another Organization rolls back the rest', async () => {
 		const org = await recordsOrganization();
 		const other = await recordsOrganization();
-		const [inside, outside] = await org.seed([{ group_id: org.alpha }, { group_id: org.bravo }]);
+		const [good, bad] = await org.seed([{ group_id: org.alpha }, { group_id: org.alpha }]);
 
-		await expect(org.operatorRecords.moveToGroup([inside, outside], other.alpha)).rejects.toThrow('foreign key');
-		expect(await org.viewerRecords.moveToGroup([inside, outside], null)).toEqual([]);
-		expect(await org.scopedRecords.moveToGroup([inside, outside], org.alpha)).toEqual([inside]);
-		await expect(org.scopedRecords.moveToGroup([inside], org.bravo)).rejects.toThrow('row-level security');
+		await expect(
+			org.operatorRecords.moveToGroup([move(good, org.alpha, org.bravo), move(bad, org.alpha, other.alpha)])
+		).rejects.toThrow('foreign key');
+
+		expect((await org.stored(good))?.group_id).toBe(org.alpha);
+		expect((await org.stored(bad))?.group_id).toBe(org.alpha);
+	});
+
+	it('moves nobody for a viewer, and refuses a Group-scoped member a move out of their Groups without moving the rest', async () => {
+		const org = await recordsOrganization();
+		const [inside, alsoInside, outside] = await org.seed([
+			{ group_id: org.alpha },
+			{ group_id: org.alpha },
+			{ group_id: org.bravo }
+		]);
+
+		expect(await org.viewerRecords.moveToGroup([move(inside, org.alpha, null)])).toEqual([]);
+		expect(
+			await org.scopedRecords.moveToGroup([move(inside, org.alpha, org.alpha), move(outside, org.bravo, org.alpha)])
+		).toEqual([inside]);
+		await expect(
+			org.scopedRecords.moveToGroup([move(inside, org.alpha, org.alpha), move(alsoInside, org.alpha, org.bravo)])
+		).rejects.toThrow('row-level security');
+		await expect(org.scopedRecords.moveToGroup([move(inside, org.alpha, null)])).rejects.toThrow('row-level security');
 
 		expect((await org.stored(inside))?.group_id).toBe(org.alpha);
+		expect((await org.stored(alsoInside))?.group_id).toBe(org.alpha);
 		expect((await org.stored(outside))?.group_id).toBe(org.bravo);
 	});
 
+	it('moves 1000 People in one call and refuses 1001 without moving anyone', async () => {
+		const org = await recordsOrganization();
+		const ids = await org.seed(Array.from({ length: 1001 }, () => ({ group_id: org.alpha })));
+
+		await expect(org.operatorRecords.moveToGroup(ids.map((id) => move(id, org.alpha, org.bravo)))).rejects.toThrow(
+			'at most 1000'
+		);
+		expect(await org.inGroup(org.bravo)).toBe(0);
+
+		const moved = await org.operatorRecords.moveToGroup(ids.slice(0, 1000).map((id) => move(id, org.alpha, org.bravo)));
+
+		expect(moved).toHaveLength(1000);
+		expect(await org.inGroup(org.bravo)).toBe(1000);
+		expect(await org.inGroup(org.alpha)).toBe(1);
+	});
+
+	it('refuses lists that do not line up, a Person listed twice, and a missing list, without moving anyone', async () => {
+		const org = await recordsOrganization();
+		const id = await org.seedOne({ group_id: org.alpha });
+		const call = (args: { ids?: string[] | null; from?: (string | null)[] | null; to?: (string | null)[] | null }) =>
+			org.operatorClient.rpc('move_personnel_to_groups', {
+				p_organization_id: org.orgId,
+				p_personnel_ids: (args.ids === undefined ? [id] : args.ids) as string[],
+				p_from_group_ids: (args.from === undefined ? [org.alpha] : args.from) as string[],
+				p_to_group_ids: (args.to === undefined ? [org.bravo] : args.to) as string[]
+			});
+
+		for (const refused of [
+			await call({ from: [] }),
+			await call({ to: [org.bravo, org.bravo] }),
+			await call({ ids: [id, id], from: [org.alpha, org.alpha], to: [org.bravo, org.bravo] }),
+			await call({ ids: null }),
+			await call({ to: null })
+		]) {
+			expect(refused.error?.code).toBe('22023');
+		}
+
+		expect((await org.stored(id))?.group_id).toBe(org.alpha);
+		expect((await call({})).data).toEqual([id]);
+	});
+});
+
+describe('Personnel bulk field edits in Postgres', () => {
 	it('sets one field on only the active People of the Organization, each once', async () => {
 		const org = await recordsOrganization();
 		const other = await recordsOrganization();
@@ -550,6 +642,47 @@ describe('Personnel moves and bulk edits in Postgres', () => {
 		).rejects.toThrow('date');
 		expect(await org.stored(first)).toMatchObject({ mos: '', ets: '2027-01-01' });
 		expect(await org.stored(second)).toMatchObject({ mos: '', ets: '2027-01-01' });
+	});
+
+	it('changes 1000 People in one call and refuses 1001 without changing anyone', async () => {
+		const org = await recordsOrganization();
+		const ids = await org.seed(Array.from({ length: 1001 }, () => ({})));
+
+		await expect(org.operatorRecords.setEditableField(ids, { field: 'mos', value: '68W' })).rejects.toThrow(
+			'at most 1000'
+		);
+		expect(await org.withMos('68W')).toBe(0);
+
+		expect(await org.operatorRecords.setEditableField(ids.slice(0, 1000), { field: 'mos', value: '68W' })).toHaveLength(
+			1000
+		);
+		expect(await org.withMos('68W')).toBe(1000);
+	});
+
+	it('accepts only rank, mos, clinic_role and ets, and a value', async () => {
+		const org = await recordsOrganization();
+		const id = await org.seedOne({ group_id: org.alpha });
+		const set = (field: string, value: string | null) =>
+			org.operatorClient.rpc('set_personnel_field', {
+				p_organization_id: org.orgId,
+				p_personnel_ids: [id],
+				p_field: field,
+				p_value: value as string
+			});
+
+		for (const field of ['group_id', 'archived_at', 'slug', 'organization_id', 'last_name', 'deros', 'clinicRole']) {
+			expect((await set(field, 'x')).error?.code).toBe('22023');
+		}
+		expect((await set('rank', null)).error?.code).toBe('22023');
+
+		expect(await org.stored(id)).toMatchObject({
+			group_id: org.alpha,
+			archived_at: null,
+			last_name: 'Smith',
+			rank: 'SGT',
+			ets: '2027-01-01'
+		});
+		expect((await set('clinic_role', 'Lead')).data).toEqual([id]);
 	});
 });
 
@@ -623,7 +756,7 @@ describe('Personnel records of a member who belongs to two Organizations', () =>
 
 		expect(await records.updateEditable(active, { rank: 'SSG' })).toBeNull();
 		await expect(records.updateDates(active, { ets: '2030-01-01' })).rejects.toThrow();
-		expect(await records.moveToGroup([active], org.alpha)).toEqual([]);
+		expect(await records.moveToGroup([move(active, null, org.alpha)])).toEqual([]);
 		expect(await records.setEditableField([active], { field: 'rank', value: 'SSG' })).toEqual([]);
 		await records.delete(retired);
 

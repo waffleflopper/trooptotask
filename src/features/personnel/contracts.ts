@@ -139,6 +139,13 @@ export interface PersonnelFieldBulkResult {
 	unavailableIds: string[];
 }
 
+export interface PersonnelGroupMove {
+	id: string;
+	/** The Group the Person is expected to be in now. `null` is Unassigned. */
+	fromGroupId: string | null;
+	toGroupId: string | null;
+}
+
 export interface PersonnelRecordPersistence {
 	findBySlug(slug: string): Promise<Personnel | null>;
 	findById(id: string): Promise<Personnel | null>;
@@ -158,7 +165,8 @@ export interface PersonnelRecordPersistence {
 		options?: { onlyActive: true }
 	): Promise<Personnel | null>;
 	updateDates(id: string, patch: { ets?: string; deros?: string }): Promise<Personnel>;
-	moveToGroup(ids: readonly string[], groupId: string | null, from?: { groupId: string | null }): Promise<string[]>;
+	/** Moves everyone or no one. Answers the ids moved: active People still in the Group they were expected to be in. */
+	moveToGroup(moves: readonly PersonnelGroupMove[]): Promise<string[]>;
 	setEditableField(ids: readonly string[], change: PersonnelFieldChange): Promise<string[]>;
 	delete(id: string): Promise<void>;
 }

@@ -154,47 +154,30 @@ export function createSupabasePersonnelRecordPersistence(
 			if (error) throwPersonnelMutationError(error);
 			return toPersonnel(data);
 		},
-		// A write that names many people runs as several updates, one group of ids at a time, and stops at the
-		// first failure. People in the groups before it stay changed, so the error means "not confirmed". A
-		// repeat is safe: a person already in the target group, or already holding the value, is changed to it again.
-		async moveToGroup(ids, groupId, from) {
-			const moved: string[] = [];
-			for (const chunk of chunkIdsForInFilter(ids)) {
-				const move = client
-					.from('personnel')
-					.update({ group_id: groupId })
-					.eq('organization_id', orgId)
-					.in('id', chunk)
-					.is('archived_at', null);
-				const { data, error } = await (
-					from === undefined
-						? move
-						: from.groupId === null
-							? move.is('group_id', null)
-							: move.eq('group_id', from.groupId)
-				)
-					.select('id')
-					.returns<{ id: string }[]>();
-				if (error) throwPersonnelMutationError(error);
-				moved.push(...(data ?? []).map((row) => row.id));
-			}
-			return moved;
+		// Each runs as one database statement with the ids in the request body, so it saves for everyone or no one.
+		async moveToGroup(moves) {
+			if (moves.length === 0) return [];
+			const { data, error } = await client.rpc('move_personnel_to_groups', {
+				p_organization_id: orgId,
+				p_personnel_ids: moves.map((move) => move.id),
+				// A list holds `null` for Unassigned, which the generated type for a uuid[] has no room for.
+				p_from_group_ids: moves.map((move) => move.fromGroupId) as string[],
+				p_to_group_ids: moves.map((move) => move.toGroupId) as string[]
+			});
+			if (error) throwPersonnelMutationError(error);
+			return data;
 		},
 		async setEditableField(ids, change) {
-			const updated: string[] = [];
-			for (const chunk of chunkIdsForInFilter(ids)) {
-				const { data, error } = await client
-					.from('personnel')
-					.update(personnelEditableRow({ [change.field]: change.value }))
-					.eq('organization_id', orgId)
-					.in('id', chunk)
-					.is('archived_at', null)
-					.select('id')
-					.returns<{ id: string }[]>();
-				if (error) throwPersonnelMutationError(error);
-				updated.push(...(data ?? []).map((row) => row.id));
-			}
-			return updated;
+			const distinct = [...new Set(ids)];
+			if (distinct.length === 0) return [];
+			const { data, error } = await client.rpc('set_personnel_field', {
+				p_organization_id: orgId,
+				p_personnel_ids: distinct,
+				p_field: change.field === 'clinicRole' ? 'clinic_role' : change.field,
+				p_value: change.value
+			});
+			if (error) throwPersonnelMutationError(error);
+			return data;
 		},
 		async delete(id) {
 			const { error } = await client.from('personnel').delete().eq('organization_id', orgId).eq('id', id);

@@ -1,5 +1,5 @@
 import { groupCoverageForTest } from '$lib/access/test-support/groupCoverage';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { GroupCoverage } from '$lib/access/memberAccessShape';
 import { createTestContext } from '$lib/server/adapters/testContext.test-support';
 import { handleUseCaseRequest } from '$lib/server/adapters/httpAdapter';
@@ -85,6 +85,26 @@ describe('POST /api/personnel/group-membership', () => {
 			charlie
 		]);
 		expect(await groupOf(ctx, archived)).toBe(alpha);
+	});
+
+	it('asks persistence once for everyone from every Group, and reports nobody moved when it refuses', async () => {
+		const ctx = context('operate');
+		const write = vi.spyOn(ctx.personnel, 'moveToGroup');
+
+		await move(ctx, { personnelIds: [able, baker, unassigned, charlieMember], groupId: charlie });
+
+		expect(write).toHaveBeenCalledOnce();
+		expect(write.mock.calls[0][0]).toEqual([
+			{ id: able, fromGroupId: alpha, toGroupId: charlie },
+			{ id: baker, fromGroupId: bravo, toGroupId: charlie },
+			{ id: unassigned, fromGroupId: null, toGroupId: charlie }
+		]);
+
+		write.mockRejectedValueOnce(new Error('The database refused one Person'));
+		await expect(move(ctx, { personnelIds: [able, baker], groupId: alpha })).rejects.toThrow(
+			'The database refused one Person'
+		);
+		expect(write).toHaveBeenCalledTimes(2);
 	});
 
 	it('moves People to Unassigned and counts someone already there as moved without another write', async () => {

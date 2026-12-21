@@ -21,6 +21,20 @@
 	export const toolbarBadgeClass =
 		'inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-destructive/14 px-1.25 font-mono text-xs font-semibold text-destructive-text tabular-nums';
 
+	// The menu turns Enter into a plain click. Ctrl or Cmd with Enter on a link must still reach the browser as a modified click.
+	function openLinkWithModifier(event: KeyboardEvent): void {
+		if (
+			event.key !== 'Enter' ||
+			!(event.ctrlKey || event.metaKey) ||
+			!(event.currentTarget instanceof HTMLAnchorElement)
+		)
+			return;
+		event.preventDefault();
+		event.currentTarget.dispatchEvent(
+			new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: event.ctrlKey, metaKey: event.metaKey })
+		);
+	}
+
 	export { actionItems, moreButton };
 </script>
 
@@ -98,6 +112,7 @@
 			title={action.disabledReason}
 			aria-busy={action.loading || undefined}
 			onclick={action.href ? undefined : () => choose(() => run([...path, action.id]))}
+			onkeydown={action.href ? openLinkWithModifier : undefined}
 		>
 			{#snippet child({ props })}
 				<!-- A link takes ordinary presses through SvelteKit and keeps "open in a new tab" for the browser. -->

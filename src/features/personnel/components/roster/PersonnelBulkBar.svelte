@@ -3,6 +3,7 @@
 	import ArchiveIcon from '@lucide/svelte/icons/archive';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import DownloadIcon from '@lucide/svelte/icons/download';
+	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
 	import FolderInputIcon from '@lucide/svelte/icons/folder-input';
 	import MessageSquarePlusIcon from '@lucide/svelte/icons/message-square-plus';
 	import PencilLineIcon from '@lucide/svelte/icons/pencil-line';
@@ -280,10 +281,10 @@
 	aria-label="Selected people"
 	data-roster-bulk-bar
 	data-theme="dark"
-	class="flex h-13 max-w-full items-center gap-1.5 rounded-md border border-border pr-2 pl-4.5 shadow-xl @max-3xl/roster:gap-0 @max-3xl/roster:pl-3"
+	class="flex h-13 max-w-full items-center gap-1.5 rounded-md border border-border pr-2 pl-4.5 shadow-xl @max-3xl/roster:h-auto @max-3xl/roster:flex-wrap @max-3xl/roster:gap-0 @max-3xl/roster:p-1 @max-3xl/roster:pl-3"
 >
 	<span
-		class="pr-1.5 text-sm leading-4.5 font-semibold whitespace-nowrap @max-3xl/roster:leading-4 @max-3xl/roster:whitespace-normal"
+		class="pr-1.5 text-sm leading-4.5 font-semibold whitespace-nowrap @max-3xl/roster:order-1 @max-3xl/roster:min-w-0 @max-3xl/roster:flex-1 @max-3xl/roster:leading-4 @max-3xl/roster:whitespace-normal"
 		aria-live="polite"
 	>
 		{people.length} selected
@@ -297,43 +298,68 @@
 			</span>
 		{/if}
 	</span>
-	<span class="h-5.5 w-px shrink-0 bg-border" aria-hidden="true"></span>
+	<span class="h-5.5 w-px shrink-0 bg-border @max-3xl/roster:hidden" aria-hidden="true"></span>
+	<span class="hidden basis-full @max-3xl/roster:order-4 @max-3xl/roster:block" aria-hidden="true"></span>
 	{#if writable.length > 0}
 		<Button
 			type="button"
 			variant="accent"
 			size="lg"
 			disabled={busy}
+			aria-label="Follow-up for each"
 			title="Follow-up for each"
+			class="@max-3xl/roster:order-5 @max-3xl/roster:h-auto @max-3xl/roster:min-w-0 @max-3xl/roster:flex-1 @max-3xl/roster:flex-col"
 			onclick={() => oncompose('follow-up')}
 		>
-			<SquareCheckIcon aria-hidden="true" /><span class="@max-3xl/roster:sr-only">Follow-up for each</span>
-		</Button>
-		<Button type="button" variant="ghost" size="lg" disabled={busy} title="Add note" onclick={() => oncompose('note')}>
-			<MessageSquarePlusIcon class="@3xl/roster:hidden" aria-hidden="true" /><span class="@max-3xl/roster:sr-only"
-				>Add note</span
-			>
+			<SquareCheckIcon aria-hidden="true" />
+			<span class="@max-3xl/roster:hidden" aria-hidden="true">Follow-up for each</span>
+			<span class="text-xs @3xl/roster:hidden" aria-hidden="true">Follow-up</span>
 		</Button>
 		<Button
 			type="button"
 			variant="ghost"
 			size="lg"
 			disabled={busy}
+			aria-label="Add note"
+			title="Add note"
+			class="@max-3xl/roster:order-5 @max-3xl/roster:h-auto @max-3xl/roster:min-w-0 @max-3xl/roster:flex-1 @max-3xl/roster:flex-col"
+			onclick={() => oncompose('note')}
+		>
+			<MessageSquarePlusIcon class="@3xl/roster:hidden" aria-hidden="true" />
+			<span class="@max-3xl/roster:hidden" aria-hidden="true">Add note</span>
+			<span class="text-xs @3xl/roster:hidden" aria-hidden="true">Note</span>
+		</Button>
+		<Button
+			type="button"
+			variant="ghost"
+			size="lg"
+			disabled={busy}
+			aria-label="Set field…"
 			title="Set field…"
+			class="@max-3xl/roster:order-5 @max-3xl/roster:h-auto @max-3xl/roster:min-w-0 @max-3xl/roster:flex-1 @max-3xl/roster:flex-col"
 			onclick={() => (fieldTargets = { people: writable, notEditable: people.length - writable.length })}
 		>
-			<PencilLineIcon class="@3xl/roster:hidden" aria-hidden="true" /><span class="@max-3xl/roster:sr-only"
-				>Set field…</span
-			>
+			<PencilLineIcon class="@3xl/roster:hidden" aria-hidden="true" />
+			<span class="@max-3xl/roster:hidden" aria-hidden="true">Set field…</span>
+			<span class="text-xs @3xl/roster:hidden" aria-hidden="true">Field</span>
 		</Button>
 		{#if moveTargets.length > 0}
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger disabled={busy}>
 					{#snippet child({ props })}
-						<Button {...props} type="button" variant="ghost" size="lg" title="Move to Group">
-							<FolderInputIcon class="@3xl/roster:hidden" aria-hidden="true" /><span class="@max-3xl/roster:sr-only"
-								>Move to Group</span
-							><ChevronDownIcon class="size-3 @max-3xl/roster:hidden" aria-hidden="true" />
+						<Button
+							{...props}
+							type="button"
+							variant="ghost"
+							size="lg"
+							aria-label="Move to Group"
+							title="Move to Group"
+							class="@max-3xl/roster:order-5 @max-3xl/roster:h-auto @max-3xl/roster:min-w-0 @max-3xl/roster:flex-1 @max-3xl/roster:flex-col"
+						>
+							<FolderInputIcon class="@3xl/roster:hidden" aria-hidden="true" />
+							<span class="@max-3xl/roster:hidden" aria-hidden="true">Move to Group</span>
+							<span class="text-xs @3xl/roster:hidden" aria-hidden="true">Move</span>
+							<ChevronDownIcon class="size-3 @max-3xl/roster:hidden" aria-hidden="true" />
 						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
@@ -349,8 +375,16 @@
 		{/if}
 	{/if}
 	{#if exportable.length > 0}
-		<Button type="button" variant="ghost" size="lg" disabled={busy} title="Export" onclick={exportSelected}>
-			<DownloadIcon class="@3xl/roster:hidden" aria-hidden="true" /><span class="@max-3xl/roster:sr-only">Export</span>
+		<Button
+			type="button"
+			variant="ghost"
+			size="lg"
+			class="@max-3xl/roster:hidden"
+			disabled={busy}
+			title="Export"
+			onclick={exportSelected}
+		>
+			Export
 		</Button>
 	{/if}
 	{#if archivable.length > 0}
@@ -358,19 +392,50 @@
 			type="button"
 			variant="ghost"
 			size="lg"
-			class="ml-2 @max-3xl/roster:ml-0"
+			class="ml-2 @max-3xl/roster:hidden"
 			disabled={busy}
 			title="Archive…"
 			onclick={() => (confirmingArchive = true)}
 		>
-			<ArchiveIcon class="@3xl/roster:hidden" aria-hidden="true" /><span class="@max-3xl/roster:sr-only">Archive…</span>
+			Archive…
 		</Button>
 	{/if}
-	<span class="h-5.5 w-px shrink-0 bg-border" aria-hidden="true"></span>
+	{#if exportable.length > 0 || archivable.length > 0}
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger disabled={busy}>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						type="button"
+						variant="ghost"
+						size="lg"
+						class="hidden @max-3xl/roster:order-5 @max-3xl/roster:flex @max-3xl/roster:h-auto @max-3xl/roster:min-w-0 @max-3xl/roster:flex-1 @max-3xl/roster:flex-col"
+					>
+						<EllipsisIcon aria-hidden="true" />
+						<span class="text-xs">More</span>
+					</Button>
+				{/snippet}
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content side="top" align="end">
+				{#if exportable.length > 0}
+					<DropdownMenu.Item onSelect={() => void exportSelected()}>
+						<DownloadIcon aria-hidden="true" />Export
+					</DropdownMenu.Item>
+				{/if}
+				{#if archivable.length > 0}
+					<DropdownMenu.Item onSelect={() => (confirmingArchive = true)}>
+						<ArchiveIcon aria-hidden="true" />Archive…
+					</DropdownMenu.Item>
+				{/if}
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+	{/if}
+	<span class="h-5.5 w-px shrink-0 bg-border @max-3xl/roster:hidden" aria-hidden="true"></span>
 	<Button
 		type="button"
 		variant="ghost"
 		size="icon"
+		class="@max-3xl/roster:order-3"
 		aria-label="Clear selection"
 		title="Clear selection (Esc)"
 		onclick={onclear}

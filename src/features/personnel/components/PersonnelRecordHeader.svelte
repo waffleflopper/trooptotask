@@ -268,13 +268,7 @@
 			{/await}
 		</div>
 		{#if edit}
-			<div class="flex items-center gap-3">
-				<span class="text-sm text-muted-foreground" aria-live="polite">{unsavedLabel}</span>
-				<Button variant="outline" onclick={edit.cancel} disabled={edit.saving || !edit.ready}>Cancel</Button>
-				<Button onclick={saveEdit} disabled={edit.saving || edit.changeCount === 0}>
-					{edit.saving ? 'Saving...' : 'Save changes'}
-				</Button>
-			</div>
+			<span class="text-sm text-muted-foreground" aria-live="polite">{unsavedLabel}</span>
 		{:else}
 			<div class="min-w-0 flex-1 basis-80">
 				<WorkspaceToolbar ariaLabel="Personnel record" items={toolbarItems} {primary} bare />
@@ -293,6 +287,20 @@
 	{/if}
 	<PageShell.Tabs items={tabs} label="Personnel detail sections" />
 </header>
+
+{#if edit}
+	<!-- Pinned under the phone header or at the top of the page, so Save and Cancel stay in reach while the form scrolls.
+	     At the top it clears the tab bar, the keyboard and the toasts, which all sit at the bottom. -->
+	<div
+		class="sticky top-0 z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-b bg-background px-6 py-2 max-md:top-[calc(var(--header-height)+var(--safe-top))]"
+		data-testid="personnel-edit-bar"
+	>
+		<Button variant="outline" onclick={edit.cancel} disabled={edit.saving || !edit.ready}>Cancel</Button>
+		<Button onclick={saveEdit} disabled={edit.saving || edit.changeCount === 0}>
+			{edit.saving ? 'Saving...' : 'Save changes'}
+		</Button>
+	</div>
+{/if}
 
 {#if actions.confirmingArchive}
 	<ConfirmDialog

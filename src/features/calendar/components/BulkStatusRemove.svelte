@@ -17,8 +17,9 @@
 	import * as Field from '$lib/components/ui/field';
 	import { NativeSelect } from '$lib/components/ui/native-select';
 	import { Spinner } from '$lib/components/ui/spinner';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
+	import { confirmDiscard } from '$lib/web/unsavedWork.svelte';
 	import { getCalendarRangeCoordinator } from '$features/calendar/calendarWorkspaceLane';
 	import { availabilityStore } from '$features/calendar/stores/availability.svelte';
 	import {
@@ -27,6 +28,7 @@
 		type ClassifiedOverlaps
 	} from '$features/calendar/utils/availabilityMutation';
 	import { MAX_CALENDAR_RANGE_DAYS } from '$features/calendar/utils/calendarRange';
+	import BulkDiscardDialog from './BulkDiscardDialog.svelte';
 	import BulkStepHeading from './BulkStepHeading.svelte';
 	import RosterPicker from './RosterPicker.svelte';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
@@ -64,7 +66,8 @@
 
 	const todayStr = formatDate(new Date());
 
-	let selectedStatusSelection = $state('');
+	// Held from the start, so reordering the list neither switches the status shown nor counts as a change.
+	let selectedStatusSelection = $state(untrack(() => statusTypes[0]?.id ?? ''));
 	let startDate = $state(todayStr);
 	let endDate = $state(todayStr);
 
@@ -99,6 +102,13 @@
 	const isValid = $derived(!!selectedStatusId && range.valid && selection.selectedCount > 0);
 	const selectedStatus = $derived(statusTypes.find((s) => s.id === selectedStatusId));
 	const reviewStatus = $derived(statusTypes.find((s) => s.id === reviewCriteria?.statusTypeId));
+
+	// Picks and the review are work until every matching entry is removed. A full removal leaves the review on screen,
+	// so it records the form as saved; a partial one leaves entries to retry, so nothing matches and the page asks.
+	const draft = () => JSON.stringify([[...selection.selectedKeys].sort(), selectedStatusSelection, startDate, endDate]);
+	let saved = $state<string | null>(draft());
+	const discard = confirmDiscard(() => (isSubmitting ? 'saving' : draft() === saved ? 'clean' : 'dirty'), false);
+
 	const personnelMap = $derived(new SvelteMap(personnelList.map((p) => [p.id, p])));
 
 	function formatDateDisplay(dateStr: string): string {
@@ -181,6 +191,8 @@
 					(alreadyGone > 0 ? `; ${alreadyGone} ${alreadyGone === 1 ? 'was' : 'were'} already gone` : '');
 				if (undo) toastStore.success(message, AVAILABILITY_UNDO_MS, undo);
 				else toastStore.success(message);
+				saved = draft();
+				isSubmitting = false;
 				onComplete();
 			} else if (outcome.kind === 'partial') {
 				const completed = new Set(outcome.completedIds);
@@ -193,6 +205,7 @@
 					partial: matchResult.partial.filter((e) => !completed.has(e.id))
 				};
 				removedAcrossRetries += outcome.deleted;
+				saved = null;
 				const remaining = allIds.length - completed.size;
 				toastStore.error(
 					`Removed ${removedAcrossRetries} of ${entriesInReview} status entries — ${remaining} ${remaining === 1 ? 'remains' : 'remain'}; confirm again to retry`
@@ -402,3 +415,5 @@
 		</Card.Footer>
 	</Card.Root>
 {/if}
+
+<BulkDiscardDialog {discard} />

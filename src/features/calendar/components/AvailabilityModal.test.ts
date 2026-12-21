@@ -68,6 +68,7 @@ function renderModal(
 		defaultStatusTypeId?: string;
 		existingEntries?: AvailabilityEntry[];
 		saving?: boolean;
+		entryHeld?: boolean;
 		onSave?: (change: AvailabilityChange) => Promise<SaveOutcome>;
 	} = {}
 ) {
@@ -79,6 +80,7 @@ function renderModal(
 		defaultStatusTypeId: overrides.defaultStatusTypeId,
 		existingEntries: overrides.existingEntries ?? [],
 		saving: overrides.saving ?? false,
+		entryHeld: overrides.entryHeld,
 		onSave,
 		onClose
 	};
@@ -313,5 +315,17 @@ describe('AvailabilityModal — leaving it', () => {
 		await pressEscape();
 
 		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it('closes at once when it finishes loading after its history entry was released', () => {
+		const { onClose } = renderModal(onApril7, { entryHeld: false });
+
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it('stays open while its history entry is held', () => {
+		const { onClose } = renderModal(onApril7, { entryHeld: true });
+
+		expect(onClose).not.toHaveBeenCalled();
 	});
 });

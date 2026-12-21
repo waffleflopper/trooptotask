@@ -42,7 +42,9 @@ month and long-range views.
 - `calendar-agenda`: `Agenda` lists the same week day by day. Each day shows its date, a Special Day's name, `N available`
   and only the people who are out or on duty, one row per person with that day's statuses and duties together; a duty
   whose person is out carries the conflict mark and reason. A day with no one says `No one out or on duty.` It follows
-  the group filter and the reader's scope and shows the entries the month grid shows.
+  the group filter and the reader's scope and shows the entries the month grid shows. It opens with today's card in
+  view under the pinned header, and `Today` does the same. A period without today is not scrolled. The page does not
+  move it after the person scrolls, on browser Back to a restored position, or when the data refreshes.
 - `calendar-toolbar`: as the page narrows, `Duty planner`, `DA 6`, `Reports`, `Display`, `Events & Taskings` (when
   enabled) and the group filter fold into `More Calendar controls` in that order while `Bulk Status` stays on the row;
   `Settings` and the exports always live in More, after any folded controls.
@@ -71,8 +73,23 @@ month and long-range views.
 - `calendar-phone-scroll`: on a phone, upright or sideways, swipes on `Month`, `Week` and `3-Month` scroll the title and
   toolbar away first. The grid then fills the screen under the app header and scrolls by itself, with its date row and
   name column stuck. Swiping back returns the grid to its first row before the page moves. Upright, the lanes stay stuck
-  with the date row. On a touch screen 500px tall or less they do not: `Month` and `Week` scroll them under the date row
+  with the date row. On a touch screen 500px tall or less (an upright phone with its keyboard open at 390x380 or 360x300 as well as one on its side) they do not: `Month` and `Week` scroll them under the date row
   inside the header, and `3-Month` scrolls them away with the grid.
+- `calendar-phone-month-names`: on a phone, upright or sideways, a name takes two lines in `Month` and `Week` alike, rank
+  and first name above and the last name below, with the ETS or PCS badge at the end of the first line. The badge stays
+  inside the name column at every rank, in both themes at 360 and 390 wide: the first name gives way first, then the rank
+  ends in an ellipsis, and the last name line is not shortened for it. With Show Personnel Roles on, a phone 640px wide
+  or more shows the role after the last name on the second line, muted. A person who has a role keeps room for a few
+  letters and an ellipsis of it, and a long last name gives way; with roles off, or no role, the last name keeps the
+  whole line. A phone under 640px shows no role. Row heights are 44px, 46px with roles, at the default root text size.
+  At 200% root text the rows grow with the text, so the last name line is still visible in `Month` and `Week` (set
+  `html` font-size to 200% and filter to one person), and a text size changed while the page is open resizes them
+  and keeps the same person first (check deep in a `bulk-501` roster).
+  In `Month`, each status bar shows the status's One-day label, or
+  its first three letters, and the label stays beside the name column while the bar slides sideways. The legend shows
+  the same code next to the full name. A bar's accessible name and the tap popover keep the full status name. With Show
+  Status Text on, `Month` bars show the full text again and the names stay on two lines. From 768px wide with a mouse,
+  names, roles and bars are as before. The lane summary ("31 open") is hidden under 640px wide. `3-Month` still shows it.
 - `calendar-grid-keyboard`: Tab reaches the title row, the toolbar, date headers, lane days, group controls and Person
   names, then a row's day cells, then its status bars, `+N` buttons and (for assignment managers) row marker chips in
   order; Enter and Space activate them.
@@ -376,6 +393,17 @@ Suspenses` with a suspense due in the month (the Events lane and the header diam
     `scrollWidth` of the page and of the grid's scroller: both equal the viewport, with the 120px name column and
     seven day columns visible. At 768x1024 repeat `Agenda` and `Week` and confirm the layout holds. Click
     `Next week` and `Previous week` and confirm the week moves by seven days; click `Today` and confirm today's week.
+    At 390x844 reload on today's week (`$V fixture` names the day) and read `scrollY` and today's card's top once the list
+    shows: the card (the `li` with `Today` in it, now `data-today`) sits under the 56 px header, not below the fold.
+    Scroll up by hand, press `Next week`, then `Today`: the card is under the header again. Scroll by hand, wait three
+    seconds and require `scrollY` unchanged. Leave the Calendar through an available link, such as `Personnel` in the bottom bar, press browser Back: `scrollY`
+    is what it was, also when it was 0. Press `Personnel`, then `Training`, Back, then the `Calendar` link: today's card
+    is in view. From `scrollY` 0 open `Add status` for the first day, close it with Back, press Forward (the editor does
+    not reopen), press `Personnel` and then Back: `scrollY` is 0, because the entry the editor made is a history entry
+    like any other, and a later `Calendar` link shows today's card again.
+    At 768x1024 press `Next week`: the list starts at its top (`scrollTop` 0), as it does for `Previous week`; `Today`
+    brings the card back.
+    At 1280x800 and 1024x768 the list scrolls inside its box: require the card inside the box with `scrollTop` moved.
     In `Agenda` click a status: the same entry popover as the month's bar opens with the status, dates and note. As a
     reader who can edit assignments, click a duty: the Daily Assignments editor opens for that date; a view-only reader
     sees the duty as text.

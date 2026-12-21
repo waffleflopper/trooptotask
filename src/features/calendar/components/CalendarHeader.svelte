@@ -38,17 +38,17 @@
      under the date row, never shrinking below the date row and the tallest lane. On an iPhone that cuts a lane partway,
      which shows there are more. -->
 <div
-	class="sticky top-0 z-10 bg-card short-touch:flex short-touch:max-h-[max(6.125rem,calc(100%-7.75rem))] short-touch:flex-col"
+	class="sticky top-0 z-10 bg-card short-coarse:flex short-coarse:max-h-[max(6.125rem,calc(100%-7.75rem))] short-coarse:flex-col"
 >
 	<div
-		class="overflow-hidden pr-(--scrollbar-width) short-touch:overflow-y-auto short-touch:data-page-first:overflow-y-hidden"
+		class="overflow-hidden pr-(--scrollbar-width) short-coarse:overflow-y-auto short-coarse:data-page-first:overflow-y-hidden"
 		bind:this={dateHeadersEl}
 		onfocusin={revealFocusedLane}
 		style:--scrollbar-width="{scrollbarWidth}px"
 		{@attach pageFirst}
 	>
 		<div
-			class="short-touch:sticky short-touch:top-0 short-touch:z-4 short-touch:bg-card grid w-full min-w-[calc(var(--calendar-personnel-column-width)+(var(--calendar-cell-width)*var(--dates-count)))] grid-cols-[var(--calendar-personnel-column-width)_repeat(var(--dates-count),minmax(var(--calendar-cell-width),1fr))]"
+			class="short-coarse:sticky short-coarse:top-0 short-coarse:z-4 short-coarse:bg-card grid w-full min-w-[calc(var(--calendar-personnel-column-width)+(var(--calendar-cell-width)*var(--dates-count)))] grid-cols-[var(--calendar-personnel-column-width)_repeat(var(--dates-count),minmax(var(--calendar-cell-width),1fr))]"
 		>
 			<div
 				class="sticky left-0 z-3 flex items-center border-r border-b bg-muted px-3 py-2 eyebrow font-semibold sm:px-4 sm:py-3"
@@ -74,6 +74,6 @@
 				</div>
 			{/each}
 		</div>
-		<CalendarLanes {lanes} {headerCells} />
+		<CalendarLanes {lanes} {headerCells} hideDetailOnPhone />
 	</div>
 </div>

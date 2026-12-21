@@ -23,8 +23,10 @@
 	import { projectBulkRosterAvailability } from '$features/calendar/utils/bulkRosterAvailability';
 	import { dayWindow, toDayNumber } from '$lib/utils/dayNumber';
 	import type { AvailabilityPrefill } from '$features/calendar/taskings/staffing/availabilityPrefill';
+	import BulkDiscardDialog from './BulkDiscardDialog.svelte';
 	import BulkStepHeading from './BulkStepHeading.svelte';
 	import RosterPicker from './RosterPicker.svelte';
+	import { confirmDiscard } from '$lib/web/unsavedWork.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { untrack, type Snippet } from 'svelte';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
@@ -65,7 +67,6 @@
 	}: Props = $props();
 
 	const todayStr = formatDate(new Date());
-	let statusSelection = $state('');
 	let startDate = $state(untrack(() => prefill?.startDate) ?? todayStr);
 	let endDate = $state(untrack(() => prefill?.endDate) ?? todayStr);
 	let note = $state('');
@@ -80,8 +81,15 @@
 	selectPrefilled();
 
 	const pickable = $derived(statusTypes.filter((status) => !status.archivedAt));
+	// Held from the start, so reordering the list neither switches the status shown nor counts as a change.
+	let statusSelection = $state(untrack(() => pickable[0]?.id ?? ''));
 	const statusId = $derived(pickable.some((s) => s.id === statusSelection) ? statusSelection : (pickable[0]?.id ?? ''));
 	const selectedStatus = $derived(statusTypes.find((s) => s.id === statusId));
+
+	// Work is whatever differs from how the form opened, or from the last full save, so a prefilled form leaves freely.
+	const draft = () => JSON.stringify([[...selection.selectedKeys].sort(), statusSelection, startDate, endDate, note]);
+	let saved = $state(draft());
+	const discard = confirmDiscard(() => (isSubmitting ? 'saving' : draft() === saved ? 'clean' : 'dirty'), false);
 	const range = $derived(validateDateRange(startDate, endDate));
 	const readRange = $derived(range.valid ? { rangeStart: startDate, rangeEnd: endDate } : null);
 	const readNeed = $derived(readRange ? { availability: readRange } : null);
@@ -141,7 +149,8 @@
 				toastStore.error('Failed to apply status');
 				return;
 			}
-			if (insertedIds.length < ids.length) {
+			const someFailed = insertedIds.length < ids.length;
+			if (someFailed) {
 				const insertedSet = new Set(insertedIds);
 				const failed = people.filter((p) => !insertedSet.has(p.id));
 				selection.clear();
@@ -156,6 +165,12 @@
 					undoAction?.({ remove: inserted })
 				);
 				selection.clear();
+			}
+			if (!someFailed) {
+				// Everyone is saved, so leaving is free before onComplete, which may navigate. People who failed
+				// stay selected for a retry, which is unsaved work, so a partial save keeps asking.
+				saved = draft();
+				isSubmitting = false;
 				onComplete();
 			}
 		} catch (error) {
@@ -332,3 +347,5 @@
 		{/if}
 	</Button>
 </section>
+
+<BulkDiscardDialog {discard} />

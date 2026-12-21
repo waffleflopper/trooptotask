@@ -32,7 +32,16 @@ with clear partial results and whole-entry warnings.
   days reads in bounded chunks and becomes ready once every chunk returns. A Calendar workspace refresh while the
   dates lie past the workspace's months keeps `Add` enabled, with no `Checking existing entries…`, while one
   `calendar-range` read revalidates them. If that read fails, the form keeps its state and
-  `Calendar could not be refreshed` offers `Retry Calendar`.
+  `Calendar could not be refreshed` offers `Retry Calendar`. Leaving Add by Back, a link, `Switch unit` or reload
+  asks once the user has picked people, changed the status or dates, or typed a note: Back, a link and `Switch unit`
+  open `Discard your picks?` with `Keep editing` and `Discard and leave`, and a reload shows the browser's leave
+  prompt. `Keep editing` keeps every pick, the note, the status and the dates; `Discard and leave` carries on to where
+  the user was going. A status chip that matches the status already shown is not a change, and an untouched or
+  tasking-prefilled form, and a form after every person saved, leaves freely. People a save left selected for a retry
+  are unsaved work and keep asking. The dialog never says whether a save applied, because a partial removal or a
+  dropped reply may have saved some. A colleague reordering the statuses changes neither the status shown nor whether
+  leaving asks. While a save runs the message is `Your changes are still saving.` Switching to
+  `Remove` is not navigation and discards the Add draft.
 - `status-import`: upload a workbook with several tabs and a header below a title, map the columns, answer an unknown
   status or a shared name once for many rows, fix an end date before its start inline, choose once whether rows that
   overlap saved entries are skipped, kept beside them or replace them, commit and download the rows not imported. A
@@ -43,8 +52,9 @@ with clear partial results and whole-entry warnings.
   roster, an id that is not an id, an inapplicable tab and the whole prefill while Events & Taskings is off are
   dropped. `Back to tasking` replaces `Back to calendar`, and a full save lands back on the Tasking. See
   [Set availability](events-taskings.md#set-availability).
-- `bulk-remove`: review a partial overlap, back out without change, or confirm deletion of the whole saved entry; the
-  success message reports how many entries the server actually deleted. Removal is sent in chunks of at most 500 IDs and
+- `bulk-remove`: review a partial overlap, back out without change, or confirm deletion of the whole saved entry; picked
+  people, or the review, ask `Discard your picks?` on Back, a link, `Switch unit` or reload as Add does, and leave freely
+  once a removal finishes in full (the review stays on screen) but not after a partial one; the success message reports how many entries the server actually deleted. Removal is sent in chunks of at most 500 IDs and
   stops at the first failed chunk; the completed entries leave the review, the result says
   `Removed N of M status entries — K remain`, and confirming again sends only the remaining IDs.
 - `bulk-undo`: `Applied status to N people` and `Removed N status entries` carry `Undo` for 10 seconds. Add Undo
@@ -392,6 +402,22 @@ saving, and keep helper-created rows marked for `clean-seeds`.
     component, so this step fails if Undo reads the component's lifetime instead of the route. At 390x844 a click on a
     row near the bottom did not select it until `scrollIntoView` brought it clear of the sticky summary bar, so check
     the count in `Add to N people` before saving.
+12. **Leaving Add or Remove with work.** At 390x844 and 1280x800 open Add from Calendar's `Bulk Status` menu (so Back is
+    a client navigation), tick Able, type a note and pick `Verification Training`. Press Back, then `Personnel` in the
+    tab bar (a sidebar link at 1280), then `Switch unit` as `calendarSwitch`: each shows `Discard your picks?`, and
+    `Keep editing` leaves Able, the note and the status as they were. Repeat and press `Discard and leave`: the page
+    goes where the user was going (Calendar, Personnel, the other unit). A reload shows the browser's leave prompt;
+    dismissing it keeps the form, accepting it opens an empty one. Press `Verification Leave` (the status already
+    shown) with nothing else changed, and Back leaves with no dialog. After `Add to 1 person` saves, Back leaves with
+    no dialog. Open a prefilled `?tab=add&tasking=ID&people=IDS&from=D&to=D` and Back leaves freely until the picks
+    change. In Remove, tick Able and press Back, then repeat from `Review Matching Entries` with a tab bar link and
+    `Switch unit`: the same dialog appears over the selection and over the review. After `Confirm Removal` removes
+    every entry, Back leaves with no dialog although the review is still on screen. At 844x390 touch with
+    `--safe-bottom: 21px` both dialog buttons are 44px high and nothing covers them. Remove the saved row afterwards.
+    Hold a save as in step 9: Back shows `Your changes are still saving.` and the form stays. After the partial save in
+    step 5 and the partial removal in step 6, Back asks `Discard your picks?` until the retry succeeds. With the form
+    open, move another status to first place in Calendar Configure from a second page and refresh the form's workspace:
+    the status shown stays, an untouched form leaves freely, and a form where only the status was changed still asks.
 
 ## Gotchas
 

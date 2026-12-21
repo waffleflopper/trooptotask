@@ -60,7 +60,7 @@
 	>
 		{#if lane.read.state === 'ready' && lane.read.marks.length > 0}
 			<ul
-				class="grid grid-cols-(--lane-columns) grid-rows-(--lane-rows) gap-x-1.5 gap-y-1"
+				class="grid grid-cols-(--lane-columns) grid-rows-(--lane-rows) gap-x-(--forecast-gap) gap-y-1"
 				style:--lane-columns="repeat({days.length}, minmax(0, 1fr))"
 				style:--lane-rows={LANE_ROW_TEMPLATE}
 				aria-label={lane.label}
@@ -92,13 +92,13 @@
 								<span
 									aria-hidden="true"
 									class={[
-										'block h-full w-(--mark-width) shrink-0 truncate rounded-md px-2',
+										'block h-full w-(--mark-width) shrink-0 truncate rounded-md px-2 group-data-fit/forecast:max-sm:px-1',
 										mark.emphasis === 'strong' && 'bg-foreground font-semibold text-background',
 										mark.emphasis === 'quiet' && 'border border-border bg-muted text-muted-foreground italic',
 										mark.emphasis === 'cancelled' &&
 											'border border-dashed border-border text-muted-foreground line-through'
 									]}
-									style:--mark-width="calc((100% + 6px) * {mark.span / columns} - 6px)"
+									style:--mark-width="calc((100% + var(--forecast-gap)) * {mark.span / columns} - var(--forecast-gap))"
 								>
 									{beside ? '' : mark.title}
 								</span>
@@ -122,12 +122,26 @@
 								href={mark.href}
 								aria-label={mark.label}
 								title={mark.label}
-								class="flex h-full min-w-0 flex-1 items-center justify-center rounded-md {focus}"
+								class={[
+									'flex h-full min-w-0 flex-1 items-center justify-center rounded-md',
+									focus,
+									mark.more.length > 0 && 'max-sm:hidden'
+								]}
 							>
 								<span class="size-2.5 shrink-0 rotate-45 bg-foreground" aria-hidden="true"></span>
 							</a>
 							{#if mark.more.length > 0}
-								{@render more(lane, mark)}
+								<!-- One button at every width, so its open list and the focus in it outlast a turn of the phone. -->
+								<MarkerListPopover
+									label={`${counted(lane, mark.kind, mark.more.length + 1)}: ${titles([mark, ...mark.more])}`}
+									heading={counted(lane, mark.kind, mark.more.length + 1)}
+									items={listed(mark)}
+									class="flex shrink-0 items-center justify-center gap-1 max-sm:w-full"
+								>
+									<span class="size-2 shrink-0 rotate-45 bg-foreground sm:hidden" aria-hidden="true"></span>
+									<span class="sm:hidden">{mark.more.length + 1}</span>
+									<span class="max-sm:hidden">+{mark.more.length}</span>
+								</MarkerListPopover>
 							{/if}
 						{/if}
 					</li>

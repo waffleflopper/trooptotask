@@ -508,7 +508,7 @@
 <Tooltip.Provider>
 	<a
 		href="#main-content"
-		class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:max-md:top-[calc(--spacing(3)+var(--safe-top))] focus:left-[calc(--spacing(4)+var(--safe-left))] focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:shadow-md"
+		class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:max-md:top-[calc(--spacing(3)+var(--safe-top))] focus:left-[calc(--spacing(4)+var(--safe-left)+var(--nav-rail-width))] focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:shadow-md"
 		>Skip to main content</a
 	>
 	{#if navigationProgressVisible}

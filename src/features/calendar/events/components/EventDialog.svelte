@@ -12,6 +12,7 @@
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { rejectedRequestMessage, settleOnlyWithinOrganizationLifetime } from '$lib/stores/core';
 	import { PendingSave } from '$lib/web/pendingSave.svelte';
+	import { guardUnsavedWork } from '$lib/web/unsavedWork.svelte';
 	import {
 		eventDraftSchema,
 		memberOptions as optionsForMembers,
@@ -104,6 +105,10 @@
 			})
 	);
 
+	// Browser Back and links ask before they drop the draft. A stored event is not a draft, so its caller may leave.
+	let stored = false;
+	guardUnsavedWork(() => (stored ? 'clean' : saving.pending ? 'saving' : dirty ? 'dirty' : 'clean'));
+
 	function chooseStart(value: string) {
 		startsOn = value;
 		if (value && (!endsOn || endsOn < value)) endsOn = value;
@@ -128,6 +133,7 @@
 			try {
 				const request = initial ? updateEventRequest(orgId, id, draft) : createEventRequest(orgId, id, draft);
 				const saved = await settleOnlyWithinOrganizationLifetime(request, () => open);
+				stored = true;
 				if (next) onSaved(saved, next);
 				else onSaved(saved);
 			} catch (error) {

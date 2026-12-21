@@ -92,6 +92,8 @@ restore any temporarily narrowed grant.
 2. Reopen the bar and click `Edit details`. The popover closes and `Set Personnel Status` opens in `Edit Status` with
    `Status Type *`, `Start Date *`, `End Date *`, `Note`, `Cancel Edit`, and `Update Status`. Click `Cancel Edit` to
    confirm the original status returns unchanged, then `Close`.
+   Browser Back with the editor open and a field changed keeps the editor and its entries and shows the toast
+   `Save or cancel your changes before leaving.`; Back with nothing changed closes it. Cancel discards as before.
 3. In the unoccupied Able/day modal select `Verification Leave`, keep the one-day date range, and fill a unique note.
    Open `Start Date` and pick its current day again: the date stays, the form still reads `1 day` and `Add Status`
    stays enabled.

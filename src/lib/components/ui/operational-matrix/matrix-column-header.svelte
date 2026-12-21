@@ -8,6 +8,8 @@
 		column: OperationalMatrixColumn;
 		children?: Snippet;
 		sticky?: boolean;
+		/** Tighter padding on a screen under 640px wide, held either way, with the sticky edge pulled up over the frame's border so no row shows above it. */
+		snug?: boolean;
 		orientation?: 'horizontal' | 'vertical';
 	};
 
@@ -15,6 +17,7 @@
 		column,
 		children,
 		sticky = false,
+		snug = false,
 		orientation = 'horizontal',
 		class: className,
 		...restProps
@@ -34,6 +37,7 @@
 		'border border-border bg-muted px-1 py-1.5 text-center align-bottom',
 		'eyebrow',
 		sticky && 'sticky top-0 z-20',
+		snug && 'max-sm:-top-px max-sm:px-0',
 		orientation === 'vertical' && 'h-44 w-12 min-w-12 max-w-12 px-1 py-2 max-md:landscape:h-32',
 		className
 	)}

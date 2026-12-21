@@ -59,7 +59,7 @@ numbered steps to the pages they name, and closes the drawer with Back, the clos
 
 Choose `Help` in the header of any Organization page, next to `Feedback`. On a phone choose `More`, then `Help`.
 The drawer opens on the right below the header: 440 px wide from 640 px up and the full width below that. On a phone
-it ends at the tab bar. It overlays the page and does not block it. The list has a search box, `On this page`, `Things people miss`, and a footer with
+it ends at the tab bar. On its side the tab bar is a rail on the left, and the drawer starts at the rail's right edge. It overlays the page and does not block it. The list has a search box, `On this page`, `Things people miss`, and a footer with
 `Browse all N guides` and `Ask us`. A guide row's link is named by its title and summary. A row under
 `Things people miss` is also prefixed by its area, such as `UNIT SETTINGS Limit a member to their own section`.
 
@@ -177,7 +177,7 @@ and fill them in the duty planner."`). The crumb is `button "HELP · CALENDAR"` 
     read the metrics with
     `ev $PAGE '() => { const a=document.querySelector("aside[aria-label=Help]"); const r=a.getBoundingClientRect(); const h=document.querySelector("[data-help-trigger]"); const hr=h.getBoundingClientRect(); return {scrollW: document.documentElement.scrollWidth, innerW: innerWidth, drawer: {l: r.left, r: r.right, w: r.width}, helpRight: hr.right, helpText: h.innerText.trim()} }'`.
     `scrollW` equals `innerW`; the drawer is 440 px wide and inset 8 px from the right edge at 1440 and 900,
-    and spans 0 to 390 at 390, ending at the top of `[data-phone-tab-bar]`;
+    and spans 0 to 390 at 390, ending at the top of `[data-phone-tab-bar]`. At 568x320 with touch the drawer starts at the right edge of `[data-phone-tab-bar]` and ends at 568;
     the trigger sits inside the viewport: the header button reading `Help` at 1440 and 900, the `More` tab at 390. At
     390 open
     `Add your own assignment types` and scroll to its end: the five steps, the note and the footer fit with no sideways

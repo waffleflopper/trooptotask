@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import type { ClassValue } from 'clsx';
 	import ComboboxCommand from './combobox-command.svelte';
 	import * as Command from '$lib/components/ui/command/index.js';
@@ -138,6 +138,21 @@
 			if (!disabled) {
 				open = nextOpen;
 			}
+		},
+		openAtEnd() {
+			if (disabled || open) return;
+			open = true;
+			// The list mounts with the open state. Its items are in the page by the second tick.
+			void tick()
+				.then(tick)
+				.then(() => {
+					const options = [...(content?.querySelectorAll<HTMLElement>('[data-slot="combobox-item"]') ?? [])].filter(
+						(option) => option.getAttribute('aria-disabled') !== 'true' && !option.hasAttribute('data-disabled')
+					);
+					const target = options.find((option) => option.dataset.checked === 'true') ?? options.at(-1);
+					const next = target?.dataset.value;
+					if (open && next !== undefined) commandValue = next;
+				});
 		},
 		toggleValue(itemValue: string) {
 			if (disabled || getOption(itemValue)?.disabled) return;

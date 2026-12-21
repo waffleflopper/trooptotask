@@ -44,7 +44,8 @@
 
 		if (!context.open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
 			event.preventDefault();
-			context.setOpen(true);
+			if (event.key === 'ArrowUp') context.openAtEnd();
+			else context.setOpen(true);
 			return;
 		}
 

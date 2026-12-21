@@ -19,10 +19,12 @@
 	import { buildCalendarDays, buildDutyMarkers } from '$features/calendar/utils/calendarRenderState';
 	import { buildVirtualRowLayout, getVisibleVirtualRows } from '$features/calendar/utils/virtualRows';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { pageFirst } from '$lib/components/ui/virtual-list';
 	import { scrollLeftToRevealColumn } from '$features/calendar/utils/revealColumn';
 
+	// Row heights in px at the default 16px root text. The row text and bars are rem, so the heights follow the root size.
+	const ROOT_TEXT_PX = 16;
 	const GROUP_ROW_HEIGHTS = [35, 28, 26];
 	const PERSON_ROW_HEIGHT_WITH_ROLES = 46;
 	const PERSON_ROW_HEIGHT_WITHOUT_ROLES = 44;
@@ -57,6 +59,8 @@
 		canEdit?: boolean;
 		canEditAssignments?: boolean;
 		showStatusText?: boolean;
+		/** Month on a phone: each status bar shows its One-day label and keeps it beside the name column. */
+		phoneCodes?: boolean;
 		showPersonnelRoles?: boolean;
 		upcomingLossMap?: ReadonlyMap<string, UpcomingLossRecord>;
 		onCellClick?: (person: Personnel, date: Date) => void;
@@ -95,6 +99,7 @@
 		canEdit = true,
 		canEditAssignments = canEdit,
 		showStatusText = false,
+		phoneCodes = false,
 		showPersonnelRoles = false,
 		upcomingLossMap,
 		onCellClick,
@@ -122,6 +127,9 @@
 	let viewportHeight = $state(DEFAULT_VIEWPORT_HEIGHT);
 	let calendarBodyEl: HTMLDivElement;
 	let leadingWidthProbe: HTMLDivElement | undefined;
+	let remProbe: HTMLDivElement | undefined;
+	let remPx = $state(ROOT_TEXT_PX);
+	const rowScale = $derived(remPx / ROOT_TEXT_PX);
 
 	function updateScrollMetrics() {
 		if (!calendarBodyEl) return;
@@ -140,7 +148,22 @@
 		}
 	}
 
+	// Every row grows by the same factor, so scaling the scroll position by it keeps the same person first.
+	function followRootTextSize() {
+		const previous = untrack(() => remPx);
+		const next = parseFloat(getComputedStyle(document.documentElement).fontSize) || ROOT_TEXT_PX;
+		if (next === previous) return;
+		const place = (calendarBodyEl.scrollTop * next) / previous;
+		remPx = next;
+		void tick().then(() => {
+			if (!calendarBodyEl) return;
+			calendarBodyEl.scrollTop = place;
+			updateScrollMetrics();
+		});
+	}
+
 	function updateCalendarMetrics() {
+		followRootTextSize();
 		updateScrollMetrics();
 		updateScrollbarWidth();
 	}
@@ -160,6 +183,8 @@
 			updateCalendarMetrics();
 		});
 		observer.observe(calendarBodyEl);
+		// A 1rem probe resizes when the root text size changes, so the rows follow it.
+		if (remProbe) observer.observe(remProbe);
 
 		return () => observer.disconnect();
 	});
@@ -196,7 +221,9 @@
 	}
 
 	const nested = $derived(personnelByGroup.some((grp) => (grp.level ?? 0) > 0));
-	const personRowHeight = $derived(showPersonnelRoles ? PERSON_ROW_HEIGHT_WITH_ROLES : PERSON_ROW_HEIGHT_WITHOUT_ROLES);
+	const personRowHeight = $derived(
+		(showPersonnelRoles ? PERSON_ROW_HEIGHT_WITH_ROLES : PERSON_ROW_HEIGHT_WITHOUT_ROLES) * rowScale
+	);
 	const rowOverscanPx = $derived(personRowHeight * ROW_OVERSCAN_COUNT);
 
 	const rosterRows = $derived.by(() => {
@@ -218,7 +245,7 @@
 					band,
 					data: grp,
 					level,
-					height: GROUP_ROW_HEIGHTS[level] ?? GROUP_ROW_HEIGHTS.at(-1)!
+					height: (GROUP_ROW_HEIGHTS[level] ?? GROUP_ROW_HEIGHTS.at(-1)!) * rowScale
 				});
 			}
 
@@ -386,7 +413,7 @@
 {/snippet}
 
 <div
-	class="calendar flex flex-1 flex-col overflow-hidden max-md:fill-below-header max-md:order-1 max-md:flex-none rounded-lg border bg-card text-card-foreground [--calendar-cell-width:calc(var(--spacing)*7.5)] [--calendar-personnel-column-width:calc(var(--spacing)*40)] max-sm:[--calendar-cell-width:calc(var(--spacing)*8)] max-sm:[--calendar-personnel-column-width:calc(var(--spacing)*30)]"
+	class="calendar flex flex-1 flex-col overflow-hidden max-md:fill-below-header max-md:order-1 max-md:flex-none rounded-lg border bg-card text-card-foreground [--calendar-cell-width:calc(var(--spacing)*7.5)] [--calendar-personnel-column-width:calc(var(--spacing)*40)] max-sm:[--calendar-cell-width:calc(var(--spacing)*8)] max-sm:[--calendar-personnel-column-width:calc(var(--spacing)*30)] max-md:[--bar-label-left:calc(var(--calendar-personnel-column-width)+var(--spacing))]"
 	style:--dates-count={dates.length}
 >
 	<div
@@ -394,6 +421,7 @@
 		class="pointer-events-none invisible absolute h-0 w-(--calendar-personnel-column-width)"
 		aria-hidden="true"
 	></div>
+	<div bind:this={remProbe} class="pointer-events-none invisible absolute h-4 w-0" aria-hidden="true"></div>
 	<CalendarHeader
 		headerCells={days}
 		{lanes}
@@ -456,6 +484,7 @@
 									{highlightOnboarding}
 									loss={upcomingLossMap?.get(row.person.id)}
 									{showPersonnelRoles}
+									phoneCodes={phoneCodes && !showStatusText}
 									onCellClick={canEdit ? clickCell : undefined}
 									onMarkerClick={canEditAssignments ? onMarkerClick : undefined}
 									{onPersonClick}

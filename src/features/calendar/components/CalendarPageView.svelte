@@ -9,6 +9,7 @@
 	import CalendarPopover from '$features/calendar/components/CalendarPopover.svelte';
 	import { setCalendarTypeSetup } from '$features/calendar/components/calendarTypeSetup';
 	import CalendarTitleRow from '$features/calendar/components/CalendarTitleRow.svelte';
+	import { isOpenedByHistory } from '$lib/web/openingNavigation';
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { WorkspaceToolbar } from '$lib/components/patterns/workspace-toolbar';
@@ -370,6 +371,19 @@
 	type PeriodRegion = { kind: 'ready' } | { kind: 'loading' } | { kind: 'error'; retry?: () => void };
 	const weekPeriod = $derived(ctx.viewMode === 'week' || ctx.viewMode === 'agenda');
 	const scrollsWithPage = $derived(ctx.viewMode === 'agenda');
+	// Only the Agenda follows Today to its card. The other views have their own way of showing it.
+	let todayShown = $state(untrack(() => ctx.todayPresses));
+	$effect(() => {
+		if (ctx.viewMode !== 'agenda') todayShown = ctx.todayPresses;
+	});
+
+	// Browser Back or Forward put a Calendar it restores where the person left it. A link to the Calendar does not, and
+	// neither does choosing the Agenda later. The Agenda can mount after the navigation has ended, so it is asked here.
+	let restored = $state(isOpenedByHistory());
+	$effect(() => {
+		if (ctx.viewMode !== 'agenda') restored = false;
+	});
+
 	const periodRegion = $derived.by((): PeriodRegion => {
 		if (!weekPeriod || rangeStatus === 'ready') return { kind: 'ready' };
 		return rangeStatus === 'error' ? { kind: 'error', retry: onRetryRange } : { kind: 'loading' };
@@ -609,6 +623,9 @@
 						onAddStatus={ctx.canAddStatus ? (date) => ctx.openAddStatus(date) : undefined}
 						onOpenEntry={(person, entry, anchor) => ctx.openEntry(person, entry.id, anchor)}
 						{popoverEntry}
+						todayRequested={ctx.todayPresses !== todayShown}
+						onTodayShown={() => (todayShown = ctx.todayPresses)}
+						{restored}
 					/>
 				{:else}
 					<Calendar
@@ -630,6 +647,7 @@
 						canEdit={ctx.canManageAvailability}
 						canEditAssignments={ctx.canManageAssignments}
 						showStatusText={ctx.showStatusText}
+						phoneCodes={ctx.viewMode === 'month'}
 						showPersonnelRoles={ctx.showPersonnelRoles}
 						upcomingLossMap={ctx.upcomingLossMap}
 						personnelHref={`/org/${data.orgUrlSegment ?? data.orgId}/personnel`}
@@ -714,6 +732,7 @@
 				defaultStatusTypeId={ctx.defaultStatusTypeId}
 				existingEntries={availabilityStore.items}
 				saving={ctx.savingAvailability}
+				entryHeld={ctx.editorEntryHeld}
 				onSave={(change) => ctx.saveAvailability(change)}
 				onClose={() => ctx.closeEditor()}
 			/>

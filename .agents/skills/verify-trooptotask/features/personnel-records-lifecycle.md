@@ -681,7 +681,10 @@ from authenticated HTTP/provider checks and lower-level deferred/rejected-lane t
    lower-level-only rather than a native fault pass.
 2. **Data sheet save, cancel, error and retry:** Choose the `Data sheet` tab and read every section (an empty value reads
    `Not set`; the footer names the last saver). Choose Edit in the header: the tab becomes one form, the other tabs dim,
-   and the header shows `N unsaved changes`, Cancel and Save changes. Fill known synthetic values for blood type, BASD,
+   the header shows `N unsaved changes`, and a bar under the tabs holds Cancel and Save changes. The bar pins to the top
+   of the page, under the phone header at 390x844, 360x780 and 844x390 landscape, and at 1280x800: scroll the form to
+   its end and require the bar still in view, `data-testid="personnel-edit-bar"` just under the header, clear of the tab bar. Focus
+   a field near the end by keyboard and require it to stay below the bar. Fill known synthetic values for blood type, BASD,
    date of rank, marital status, dependents, children (one `Name, age` and one name without age), civilian/military
    education, emergency/spouse contacts, vehicle, personal email/phone and all four address fields. Cancel one draft: it
    asks to discard, Escape asks instead of discarding, and leaving through the sidebar or browser Back asks too; require

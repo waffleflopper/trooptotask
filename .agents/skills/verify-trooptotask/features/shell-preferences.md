@@ -90,7 +90,10 @@ before the next page arrives, and their Calendar and Training choices persist fo
   bottom sheet lists the remaining areas and Calendar's sub-items, the unit switcher and `Unit settings`, `Help`,
   the theme and `Resume setup`, and the account actions. Navigating closes it; Escape or a swipe down closes it and
   returns focus to `More`; a modified new-tab click on a link leaves it open. Collapsed desktop navigation retains its
-  tooltips.
+  tooltips. A phone on its side (touch, at most 500px tall and at least 560px wide) holds the same tabs as a 72 px column on the
+  left edge, inside the left inset, so the page gets the bar's height back. An upright phone whose keyboard shrinks
+  the viewport (390x380, 360x300 touch) keeps the bottom bar, and so does 559x380; 560x380 gets the column. Nothing
+  else about the tabs changes, and a screen without the tab bar reserves no rail space.
 - `phone-header`: a phone's header is one 56 px bar: a back link (`Back to <parent>`) on every screen below an area
   root, the screen or record title, then Find a person and Notifications. It shows no breadcrumb, sidebar, theme or
   Help button.
@@ -231,7 +234,19 @@ distinct from ordinary UI or authorization proof.
     `Events & Taskings` or `Duty planner` in the sheet. As `orgOwner`, choose `Evaluations` there and require the sheet
     closed, that screen open and `More` current. `Duty planner` chosen there marks `Calendar` instead. Require every
     tab, More row and the back link to be at least 44 px tall. Admin has its own `Menu` and no Sidebar, so
-    [shared UI](shared-ui.md) covers it.
+    [shared UI](shared-ui.md) covers it. As `orgOwner` at 844x390 and 667x375 `mobile,touch`, with `--safe-left` and
+    `--safe-right` set to 47px on `<html>`, require `[data-phone-tab-bar]` to be a column from the top to the
+    bottom of the screen, 72 px wide plus the left inset, with all five tabs at least 44 px tall, and `<main>` to start
+    at its right edge. Require `--tab-bar-height` to read 0px and the page to reach the bottom of the screen. At 200%
+    text (`<html>` font size `200%`) at 667x375 and 844x390 all five tabs fit with the current one
+    (`Training`, and `More` on Unit settings) in view and every icon 22 px; the column is wider, the tabs are not
+    taller. At 568x320 with 200% text, and at 844x190 (a landscape keyboard), the column scrolls. Require every tab to
+    stay at least 44 px tall there too, and the current tab is in view on load, after a
+    client-side navigation and when the height changes, with the page's scroll position and the focused field
+    unchanged. With `--safe-bottom` set to 21px on `<html>`, the bottom of the current tab also stays 21 px above the
+    bottom of the screen. At 390x380 and 360x300 touch with the Personnel search focused and `Able` typed, require the bottom bar,
+    the input still focused with the same text and caret, and the same after returning to 390x844. Rotate to 390x844 and back; the scroll position and an open `More`
+    sheet survive. On `/org/new` require `--nav-rail-width` 0px.
 12. Open Leave Unit as a nonowner, enter YES and cancel without dispatching. Open it again then replace
     Organization through native history; old confirmation cannot remain armed. Open What's New manually, close and
     reload to check the account's last-seen behavior. Keep auto-open timing after Dashboard readiness and failures of
@@ -276,7 +291,7 @@ distinct from ordinary UI or authorization proof.
     1280x800 light and 390x844 dark.
 14. **Toast stacking on a phone.** At 390x844 as `manager`, open `More`, choose Send feedback (the sheet closes and
     the dialog opens), submit a unique General Feedback message and capture immediately with `$V feedback arm PAGE`
-    armed. The success toast must render above every open layer, clear the tab bar and stay readable and dismissible. Record the toast's bounding box, and with read-only `evaluate_script` the computed
+    armed. The success toast must render above every open layer, clear the tab bar (on its side, the rail) and stay readable and dismissible. Record the toast's bounding box, and with read-only `evaluate_script` the computed
     `z-index`/`position` of `[data-sonner-toaster]`, `document.body`'s `pointer-events`, and `document.elementFromPoint`
     at the toast's center. Click Close toast natively within about two seconds and read the toast's `data-removed`;
     press Alt+T and read `document.activeElement`. Compare with the same toast at 1280 width from the header Send
@@ -366,7 +381,12 @@ Restore every control before reload or cleanup. Restore original preferences wit
 21. **Back and titles.** At 390x844x3 `mobile,touch` as `orgOwner` and again at 360x780x3, walk every Organization
     screen. Each shows one 56 px header with its own title and, below an area root, `Back to <parent>`. Open an Event,
     a Tasking, a duty roster, a Person and a Person's Critical Tasks: the header names the record once it has loaded.
-    Choose back and require the parent. A long title truncates and the header never scrolls sideways.
+    Choose back and require the parent. A long title truncates and the header never scrolls sideways. At 360 wide,
+    rename a Person to `Maximilian` `Rodriguez` through `Edit` and open them (the address changes with the name).
+    The title reads `Rodriguez, Maximilian` whole beside only the arrow: the link keeps its `Back to Personnel` name and
+    stays 44 px high. A name as long as `Rodriguez-Hernandez` truncates with an ellipsis even beside the arrow, and the
+    page never scrolls sideways. A short name such as `Baker, Synthetic` keeps `Personnel` beside the arrow. Rename the
+    Person back afterwards.
 22. **Tablet rail.** As `manager` at 820x1180x2 and 1024x768x2 `mobile,touch`, record `document.cookie`, require the
     icon rail (`[data-slot=sidebar-container]`, 66 px with its padding) on the first paint after a reload and the content
     at least 730 px wide at 820. Toggle Sidebar, the rail edge and Control+B each open and close it. Leave it open,

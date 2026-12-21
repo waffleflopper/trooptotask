@@ -233,6 +233,13 @@
 	}
 </script>
 
+{#snippet errorLine(message: string | undefined, reserve: string)}
+	<!-- The line is kept free so an error that appears does not push the controls under it down before a click lands. -->
+	<div class={reserve}>
+		{#if message}<Field.Error>{message}</Field.Error>{/if}
+	</div>
+{/snippet}
+
 {#snippet section(heading: string, aside?: string)}
 	<div class="flex items-baseline justify-between gap-3">
 		<h3 class="eyebrow">{heading}</h3>
@@ -286,7 +293,7 @@
 									maxlength={100}
 									placeholder="e.g. Hazmat certification"
 								/>
-								{#if shown('name')}<Field.Error>{shown('name')}</Field.Error>{/if}
+								{@render errorLine(shown('name'), 'min-h-5')}
 							</Field.Root>
 							<Field.Root>
 								<Field.Title id="type-color-label">Color</Field.Title>
@@ -354,7 +361,7 @@
 												><InputGroup.Text aria-hidden="true">months</InputGroup.Text></InputGroup.Addon
 											></InputGroup.Root
 										>
-										{#if shown('months')}<Field.Error>{shown('months')}</Field.Error>{/if}
+										{@render errorLine(shown('months'), 'min-h-5 sm:min-h-10')}
 									</Field.Root>
 								{/if}
 								<Field.Root>
@@ -371,7 +378,7 @@
 											><InputGroup.Text aria-hidden="true">days out</InputGroup.Text></InputGroup.Addon
 										></InputGroup.Root
 									>
-									{#if shown('firstWarningDays')}<Field.Error>{shown('firstWarningDays')}</Field.Error>{/if}
+									{@render errorLine(shown('firstWarningDays'), 'min-h-5 sm:min-h-10')}
 								</Field.Root>
 								<Field.Root>
 									<Field.Label for="type-final-warning">Final warning</Field.Label>
@@ -387,7 +394,7 @@
 											><InputGroup.Text aria-hidden="true">days out</InputGroup.Text></InputGroup.Addon
 										></InputGroup.Root
 									>
-									{#if shown('finalWarningDays')}<Field.Error>{shown('finalWarningDays')}</Field.Error>{/if}
+									{@render errorLine(shown('finalWarningDays'), 'min-h-5 sm:min-h-10')}
 								</Field.Root>
 							</div>
 						{/if}

@@ -68,11 +68,10 @@ function renderPrompt(props: {
 }
 
 describe('SetupEntryPrompt', () => {
-	it('snoozes until tomorrow and opens no second prompt in the same visit after the reload', async () => {
+	it('snoozes until tomorrow in one tap and opens no second prompt in the same visit after the reload', async () => {
 		const view = renderPrompt({ entry: entry({ kind: 'invitation' }), invitationProgress: progress() });
 
-		await fireEvent.click(await screen.findByRole('button', { name: 'Not now' }));
-		await fireEvent.click(screen.getByRole('button', { name: 'Remind me tomorrow' }));
+		await fireEvent.click(await screen.findByRole('button', { name: 'Remind me tomorrow' }));
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 		expect(posts).toEqual([{ key: 'setup', choice: 'tomorrow' }]);

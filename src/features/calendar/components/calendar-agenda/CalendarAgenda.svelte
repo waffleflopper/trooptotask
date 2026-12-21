@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
+	import { untrack } from 'svelte';
 	import { personFullName } from '$lib/domain/personName';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
@@ -16,6 +18,7 @@
 	import AssignmentCodeChip from '../AssignmentCodeChip.svelte';
 	import { CalendarStatusBadge } from '../calendar-status-badge';
 	import AgendaDayCard from './AgendaDayCard.svelte';
+	import { revealAgendaDay, scrollSpot } from './revealAgendaDay';
 
 	interface Props {
 		days: readonly AgendaDay[];
@@ -26,6 +29,11 @@
 		onAddStatus?: (date: Date) => void;
 		onOpenEntry?: (person: Personnel, entry: AvailabilityEntry, anchor: HTMLElement) => void;
 		popoverEntry?: { personId: string; entryId: string } | null;
+		/** Today was pressed and its card has not been brought into view yet. */
+		todayRequested?: boolean;
+		onTodayShown?: () => void;
+		/** Browser Back or Forward opened the Calendar, which put the scroll where the person left it. */
+		restored?: boolean;
 	}
 
 	let {
@@ -36,8 +44,88 @@
 		onDutyClick,
 		onAddStatus,
 		onOpenEntry,
-		popoverEntry = null
+		popoverEntry = null,
+		todayRequested = false,
+		onTodayShown,
+		restored = false
 	}: Props = $props();
+
+	// Today's card is brought into view when the agenda opens or Today is pressed. The page keeps settling for a moment
+	// after that, as fonts and rows arrive above the card, so the card is brought back until the person moves the view
+	// or the moment ends. Nothing here moves the view after that, so a refresh is left alone. Nor is a page that opens
+	// already scrolled, or one that browser Back restored.
+	const SETTLE_MS = 2500;
+	let scroller = $state<HTMLElement | null>(null);
+	let list = $state<HTMLElement | null>(null);
+	let settling = false;
+	let settleTimer: ReturnType<typeof setTimeout> | undefined;
+	/** Where this component last put the view. Anywhere else, the person scrolled it, by any means. */
+	let placed = 0;
+	let periodStart = untrack(() => days[0]?.dateKey);
+
+	function reveal() {
+		const card = scroller?.querySelector<HTMLElement>('[data-today]');
+		if (!scroller || !card) return false;
+		revealAgendaDay(scroller, card);
+		placed = scrollSpot(scroller).top;
+		return true;
+	}
+	function startSettling() {
+		settling = true;
+		clearTimeout(settleTimer);
+		settleTimer = setTimeout(() => (settling = false), SETTLE_MS);
+	}
+	function stopSettling() {
+		settling = false;
+		clearTimeout(settleTimer);
+	}
+	/** Brings the card back after the layout moved it, unless the view is no longer where this component left it. */
+	function keepCardInView() {
+		if (!settling || !scroller) return;
+		// The browser holds the view inside the page when the content gets shorter, which is not the person's doing.
+		const { top, max } = scrollSpot(scroller);
+		if (Math.abs(top - Math.min(placed, max)) < 1) reveal();
+		else stopSettling();
+	}
+
+	$effect(() => {
+		if (!scroller) return;
+		const watched = scroller;
+		const observer = new ResizeObserver(keepCardInView);
+		observer.observe(watched);
+		if (list) observer.observe(list);
+		observer.observe(document.body);
+		const placedByPerson = getComputedStyle(watched).overflowY === 'visible' && (scrollY > 0 || restored);
+		if (!placedByPerson && untrack(reveal)) startSettling();
+		return () => {
+			observer.disconnect();
+			clearTimeout(settleTimer);
+		};
+	});
+
+	// A different period starts at its top, not at the offset left by the reveal. A refresh of the same period does
+	// not. Pressing Today asks for the card even when the period has to load first, so the request waits for it.
+	$effect(() => {
+		const start = days[0]?.dateKey;
+		if (!todayRequested && start === periodStart) return;
+		untrack(() => {
+			if (start !== periodStart) {
+				periodStart = start;
+				stopSettling();
+				scroller?.scrollTo({ top: 0, behavior: 'instant' });
+			}
+			if (!todayRequested || !reveal()) return;
+			startSettling();
+			onTodayShown?.();
+		});
+	});
+
+	// When a link opens the Calendar with its data at hand, SvelteKit scrolls the page to the top after the card was
+	// brought into view. That is not the person's doing, so the card is brought back.
+	afterNavigate(({ type, shallow }) => {
+		if (type === 'popstate' || shallow || !settling || !scroller) return;
+		if (scrollSpot(scroller).top === 0) reveal();
+	});
 
 	function statusLabel(span: CalendarSpan): string {
 		return availabilityEntryLabel(span.entry, new Map([[span.status.id, span.status.name]]));
@@ -52,10 +140,14 @@
 {#if rosterEmpty}
 	<CalendarRosterEmpty reason={rosterEmpty} class="min-h-52" {personnelHref} {onClearFilters} />
 {:else}
-	<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain max-md:overflow-visible" data-testid="calendar-agenda">
-		<ol class="mx-auto flex w-full max-w-3xl flex-col gap-3">
+	<div
+		bind:this={scroller}
+		class="min-h-0 flex-1 overflow-y-auto overscroll-contain max-md:overflow-visible"
+		data-testid="calendar-agenda"
+	>
+		<ol bind:this={list} class="mx-auto flex w-full max-w-3xl flex-col gap-3">
 			{#each days as day (day.dateKey)}
-				<li data-date={day.dateKey}>
+				<li data-date={day.dateKey} data-today={day.today || undefined}>
 					<AgendaDayCard>
 						{#snippet header()}
 							<h3 class="font-heading text-sm font-bold text-foreground">{formatWeekdayDayMonth(day.dateKey)}</h3>

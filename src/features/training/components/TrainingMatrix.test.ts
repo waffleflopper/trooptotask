@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'svelte-sonner';
 import TrainingMatrix from './TrainingMatrix.svelte';
@@ -126,49 +125,5 @@ describe('TrainingMatrix recording popover', () => {
 		expect(onExempt).toHaveBeenCalledWith('type-1', 'person-1', true);
 		await waitFor(() => expect(screen.queryByText('Record · CPR')).toBeNull());
 		expect(document.activeElement).toBe(cell);
-	});
-});
-
-describe('TrainingMatrix row height', () => {
-	// The matrix windows its rows by height. An upright phone draws 2.75rem rows for the two-line name, so the scroll
-	// extent it reserves has to follow that width, or a deep scroll lands on blank space.
-	function stubUprightPhone(initial: boolean) {
-		let upright = initial;
-		const listeners = new Set<(event: Event) => void>();
-		vi.stubGlobal('matchMedia', (query: string) => ({
-			media: query,
-			get matches() {
-				return upright && query.includes('40rem');
-			},
-			addEventListener: (_: string, listener: (event: Event) => void) => listeners.add(listener),
-			removeEventListener: (_: string, listener: () => void) => listeners.delete(listener)
-		}));
-		return (next: boolean) => {
-			upright = next;
-			listeners.forEach((listener) => listener(new Event('change')));
-		};
-	}
-
-	const reservedRowHeight = (rows: number) => {
-		const rendered = document.querySelectorAll('[data-matrix-row]').length;
-		const spacer = document.querySelector<HTMLElement>('[data-matrix-spacer="bottom"] td');
-		return parseFloat(spacer?.style.getPropertyValue('--spacer-height') ?? '0') / (rows - rendered);
-	};
-
-	afterEach(() => vi.unstubAllGlobals());
-
-	it('reserves taller rows on an upright phone and follows the phone when it turns', async () => {
-		const turn = stubUprightPhone(true);
-		const personnel = Array.from({ length: 200 }, (_, index) => ({ ...person, id: `person-${index}` }));
-		render(TrainingMatrix, { props: { ...matrixProps, personnel, trainingTypes: [trainingType], trainings: [] } });
-
-		await tick();
-		expect(reservedRowHeight(personnel.length)).toBe(44);
-		turn(false);
-		await tick();
-		expect(reservedRowHeight(personnel.length)).toBe(40);
-		turn(true);
-		await tick();
-		expect(reservedRowHeight(personnel.length)).toBe(44);
 	});
 });

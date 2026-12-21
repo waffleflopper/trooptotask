@@ -104,30 +104,7 @@
 
 	const errors = $derived(validateTrainingTypeDraft(draft));
 	const shown = (field: keyof typeof errors) => (attempted || touched[field] ? errors[field] : undefined);
-	// A field's error opens a gap above everything under it. Leaving a field by pressing a control would move that
-	// control away before the press ends, and the click would be lost. So a field left during a press is marked once the
-	// press ends, which is its click, or a moment after its release when no click follows.
-	let pressing = false;
-	let leftDuringPress: string[] = [];
-	let settleTimer: ReturnType<typeof setTimeout> | undefined;
-	const touch = (field: string) => () => {
-		if (pressing) leftDuringPress.push(field);
-		else touched[field] = true;
-	};
-	function settlePress() {
-		clearTimeout(settleTimer);
-		settleTimer = setTimeout(() => {
-			pressing = false;
-			if (!alive) return;
-			for (const field of leftDuringPress) touched[field] = true;
-			leftDuringPress = [];
-		}, 0);
-	}
-	function releasePress() {
-		clearTimeout(settleTimer);
-		settleTimer = setTimeout(settlePress, 350);
-	}
-	onDestroy(() => clearTimeout(settleTimer));
+	const touch = (field: string) => () => (touched[field] = true);
 
 	const renewal = $derived(draft.renewal);
 	const applicability = $derived(draft.applicability);
@@ -256,15 +233,12 @@
 	}
 </script>
 
-<svelte:window
-	onpointerdowncapture={() => {
-		clearTimeout(settleTimer);
-		pressing = true;
-	}}
-	onpointerup={releasePress}
-	onpointercancel={settlePress}
-	onclick={settlePress}
-/>
+{#snippet errorLine(message: string | undefined, reserve: string)}
+	<!-- The line is kept free so an error that appears does not push the controls under it down before a click lands. -->
+	<div class={reserve}>
+		{#if message}<Field.Error>{message}</Field.Error>{/if}
+	</div>
+{/snippet}
 
 {#snippet section(heading: string, aside?: string)}
 	<div class="flex items-baseline justify-between gap-3">
@@ -319,7 +293,7 @@
 									maxlength={100}
 									placeholder="e.g. Hazmat certification"
 								/>
-								{#if shown('name')}<Field.Error>{shown('name')}</Field.Error>{/if}
+								{@render errorLine(shown('name'), 'min-h-5')}
 							</Field.Root>
 							<Field.Root>
 								<Field.Title id="type-color-label">Color</Field.Title>
@@ -387,7 +361,7 @@
 												><InputGroup.Text aria-hidden="true">months</InputGroup.Text></InputGroup.Addon
 											></InputGroup.Root
 										>
-										{#if shown('months')}<Field.Error>{shown('months')}</Field.Error>{/if}
+										{@render errorLine(shown('months'), 'min-h-5 sm:min-h-10')}
 									</Field.Root>
 								{/if}
 								<Field.Root>
@@ -404,7 +378,7 @@
 											><InputGroup.Text aria-hidden="true">days out</InputGroup.Text></InputGroup.Addon
 										></InputGroup.Root
 									>
-									{#if shown('firstWarningDays')}<Field.Error>{shown('firstWarningDays')}</Field.Error>{/if}
+									{@render errorLine(shown('firstWarningDays'), 'min-h-5 sm:min-h-10')}
 								</Field.Root>
 								<Field.Root>
 									<Field.Label for="type-final-warning">Final warning</Field.Label>
@@ -420,7 +394,7 @@
 											><InputGroup.Text aria-hidden="true">days out</InputGroup.Text></InputGroup.Addon
 										></InputGroup.Root
 									>
-									{#if shown('finalWarningDays')}<Field.Error>{shown('finalWarningDays')}</Field.Error>{/if}
+									{@render errorLine(shown('finalWarningDays'), 'min-h-5 sm:min-h-10')}
 								</Field.Root>
 							</div>
 						{/if}

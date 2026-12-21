@@ -238,7 +238,7 @@ describe('TrainingTypesPage', () => {
 			await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Range safety' })));
 		});
 
-		it('keeps the Name error away until a press on another control ends, so the click lands', async () => {
+		it('shows the Name error as soon as the field is left for a press, and the press still selects', async () => {
 			stubServer();
 			mount();
 			await fireEvent.click(screen.getByRole('button', { name: 'New type' }));
@@ -247,12 +247,11 @@ describe('TrainingTypesPage', () => {
 			field('Name').focus();
 			await fireEvent.pointerDown(onlySome);
 			await fireEvent.blur(field('Name'));
-			expect(screen.queryByText('Give the type a name.')).toBeNull();
+			expect(screen.getByText('Give the type a name.')).toBeTruthy();
 
 			await fireEvent.pointerUp(onlySome);
 			await fireEvent.click(onlySome);
 			expect(onlySome.getAttribute('aria-checked')).toBe('true');
-			expect(await screen.findByText('Give the type a name.')).toBeTruthy();
 		});
 
 		it('shows the Name error at once when the field is left by keyboard', async () => {

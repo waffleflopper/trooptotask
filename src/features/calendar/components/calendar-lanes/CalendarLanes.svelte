@@ -44,7 +44,7 @@
 						>{lane.detail}</a
 					>
 				{:else if lane.detail}
-					<span class="ml-auto shrink-0 tracking-normal normal-case">{lane.detail}</span>
+					<span class="ml-auto shrink-0 tracking-normal normal-case max-sm:hidden">{lane.detail}</span>
 				{/if}
 				<span id={summaryId} class="sr-only">{lane.summary}</span>
 			</div>

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { createClientAccess } from '$lib/access/clientAccess';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
+import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { resetHistory } from '$lib/test-support/shallowHistory.svelte';
@@ -286,5 +287,71 @@ describe('CalendarPageView', () => {
 			stores.statusTypes.items = [];
 			stores.availability.items = [];
 		}
+	});
+
+	describe('status codes on a Month bar', () => {
+		const stores = { availability: availabilityStore, statusTypes: statusTypesStore } as unknown as {
+			availability: { items: unknown[] };
+			statusTypes: { items: unknown[] };
+		};
+
+		function seed(shortLabel: string | null) {
+			calendarStore.goToMonth(2026, 9);
+			stores.statusTypes.items = [
+				{ id: 'leave', name: 'Leave', color: '#16a34a', textColor: '#ffffff', shortLabel, sortOrder: 0 }
+			];
+			stores.availability.items = [
+				{
+					id: 'a1',
+					personnelId: 'p1',
+					statusTypeId: 'leave',
+					startDate: '2026-10-20',
+					endDate: '2026-10-23',
+					note: null
+				}
+			];
+		}
+
+		function renderCalendar(view: 'month') {
+			const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
+			const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
+			ctx.setViewMode(view);
+			render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
+			return ctx;
+		}
+
+		afterEach(() => {
+			stores.statusTypes.items = [];
+			stores.availability.items = [];
+		});
+
+		// Which text a phone shows is decided by CSS breakpoints, so this covers the content and the accessible
+		// name. Pinning and fit rest on the phone captures in the pull request.
+		it("carries the unit's One-day label and keeps the full status name for assistive technology", () => {
+			seed('LV');
+			renderCalendar('month');
+
+			const bar = screen.getByRole('button', { name: 'SGT Smith, Alice, Leave, 20 to 23 October 2026, 4 days' });
+			expect(within(bar).getByText('LV')).toBeTruthy();
+		});
+
+		it('falls back to the first three letters of the status name', () => {
+			seed(null);
+			renderCalendar('month');
+
+			const bar = screen.getByRole('button', { name: 'SGT Smith, Alice, Leave, 20 to 23 October 2026, 4 days' });
+			expect(within(bar).getByText('LEA')).toBeTruthy();
+		});
+
+		it('keeps the full status text when Show Status Text is on', () => {
+			seed('LV');
+			const ctx = renderCalendar('month');
+			ctx.showStatusText = true;
+			flushSync();
+
+			const bar = screen.getByRole('button', { name: 'SGT Smith, Alice, Leave, 20 to 23 October 2026, 4 days' });
+			expect(within(bar).queryByText('LV')).toBeNull();
+			expect(within(bar).getByText('Leave')).toBeTruthy();
+		});
 	});
 });

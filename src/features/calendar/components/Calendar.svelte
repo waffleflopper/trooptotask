@@ -57,6 +57,8 @@
 		canEdit?: boolean;
 		canEditAssignments?: boolean;
 		showStatusText?: boolean;
+		/** Month on a phone: each status bar shows its One-day label and keeps it beside the name column. */
+		phoneCodes?: boolean;
 		showPersonnelRoles?: boolean;
 		upcomingLossMap?: ReadonlyMap<string, UpcomingLossRecord>;
 		onCellClick?: (person: Personnel, date: Date) => void;
@@ -95,6 +97,7 @@
 		canEdit = true,
 		canEditAssignments = canEdit,
 		showStatusText = false,
+		phoneCodes = false,
 		showPersonnelRoles = false,
 		upcomingLossMap,
 		onCellClick,
@@ -386,7 +389,7 @@
 {/snippet}
 
 <div
-	class="calendar flex flex-1 flex-col overflow-hidden max-md:fill-below-header max-md:order-1 max-md:flex-none rounded-lg border bg-card text-card-foreground [--calendar-cell-width:calc(var(--spacing)*7.5)] [--calendar-personnel-column-width:calc(var(--spacing)*40)] max-sm:[--calendar-cell-width:calc(var(--spacing)*8)] max-sm:[--calendar-personnel-column-width:calc(var(--spacing)*30)]"
+	class="calendar flex flex-1 flex-col overflow-hidden max-md:fill-below-header max-md:order-1 max-md:flex-none rounded-lg border bg-card text-card-foreground [--calendar-cell-width:calc(var(--spacing)*7.5)] [--calendar-personnel-column-width:calc(var(--spacing)*40)] max-sm:[--calendar-cell-width:calc(var(--spacing)*8)] max-sm:[--calendar-personnel-column-width:calc(var(--spacing)*30)] max-md:[--bar-label-left:calc(var(--calendar-personnel-column-width)+var(--spacing))]"
 	style:--dates-count={dates.length}
 >
 	<div
@@ -456,6 +459,7 @@
 									{highlightOnboarding}
 									loss={upcomingLossMap?.get(row.person.id)}
 									{showPersonnelRoles}
+									phoneCodes={phoneCodes && !showStatusText}
 									onCellClick={canEdit ? clickCell : undefined}
 									onMarkerClick={canEditAssignments ? onMarkerClick : undefined}
 									{onPersonClick}

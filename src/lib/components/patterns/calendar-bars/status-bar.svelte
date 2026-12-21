@@ -11,6 +11,8 @@
 		size?: 'regular' | 'lane' | 'compact';
 		continuesBefore?: boolean;
 		continuesAfter?: boolean;
+		/** On a phone, shown in place of the label and kept in view beside the name column while the bar slides. */
+		phoneCode?: string;
 	}
 
 	let {
@@ -19,6 +21,7 @@
 		size = 'regular',
 		continuesBefore = false,
 		continuesAfter = false,
+		phoneCode,
 		class: className,
 		...rest
 	}: Props = $props();
@@ -42,6 +45,7 @@
 	class={cn(
 		'flex h-7 min-w-0 items-center gap-1.5 overflow-clip rounded-md bg-(--status-bg) px-1.75 whitespace-nowrap text-(--status-fg)',
 		size !== 'regular' && 'gap-1 rounded-md px-1.25',
+		phoneCode && 'max-md:px-1 short-touch:px-0.5',
 		continuesBefore && 'rounded-l-none',
 		continuesAfter && 'rounded-r-none',
 		className
@@ -55,18 +59,21 @@
 		<span
 			class={[
 				'min-w-0 truncate font-mono font-semibold tracking-wider uppercase',
+				phoneCode && 'max-md:sticky max-md:left-(--bar-label-left) max-md:tracking-normal',
 				size === 'regular' && 'text-xs leading-3',
 				size === 'lane' && 'text-xs leading-none',
 				size === 'compact' && 'text-xs leading-2.5'
 			]}
 		>
-			{text}
+			{#if phoneCode}<span class="md:hidden">{phoneCode}</span><span class="max-md:hidden">{text}</span
+				>{:else}{text}{/if}
 		</span>
 	{/if}
 	{#if label.kind === 'name-note'}
 		<span
 			class={[
 				'min-w-0 truncate font-body opacity-92',
+				phoneCode && 'max-md:hidden',
 				size === 'regular' ? 'text-xs leading-3' : 'text-xs leading-none'
 			]}>{label.note}</span
 		>

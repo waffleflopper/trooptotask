@@ -73,6 +73,12 @@ month and long-range views.
   name column stuck. Swiping back returns the grid to its first row before the page moves. Upright, the lanes stay stuck
   with the date row. On a touch screen 500px tall or less they do not: `Month` and `Week` scroll them under the date row
   inside the header, and `3-Month` scrolls them away with the grid.
+- `calendar-phone-month-names`: on a phone, upright or sideways, a `Month` name takes two lines, rank and first name
+  above and the last name below, with the ETS or PCS badge on the first line and no roles line. Each status bar shows
+  the status's One-day label, or its first three letters, and the label stays beside the name column while the bar
+  slides sideways. The legend shows the same code next to the full name. A bar's accessible name and the tap popover keep
+  the full status name. Wider than a phone, and with Show Status Text on, the names and bars are as before. The lane
+  summary ("31 open") is hidden under 640px wide.
 - `calendar-grid-keyboard`: Tab reaches the title row, the toolbar, date headers, lane days, group controls and Person
   names, then a row's day cells, then its status bars, `+N` buttons and (for assignment managers) row marker chips in
   order; Enter and Space activate them.

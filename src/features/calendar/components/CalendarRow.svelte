@@ -25,6 +25,7 @@
 		highlightOnboarding?: boolean;
 		loss?: UpcomingLossRecord;
 		showPersonnelRoles?: boolean;
+		phoneCodes?: boolean;
 		onCellClick?: (person: Personnel, date: Date) => void;
 		onMarkerClick?: (date: Date) => void;
 		onPersonClick?: (person: Personnel) => void;
@@ -52,6 +53,7 @@
 		highlightOnboarding = true,
 		loss,
 		showPersonnelRoles = false,
+		phoneCodes = false,
 		onCellClick,
 		onMarkerClick,
 		onPersonClick,
@@ -86,14 +88,32 @@
 >
 	<div class="sticky left-0 z-3 h-full border-r border-b border-border bg-card">
 		<Button variant="cell" size="none" class="size-full justify-start" onclick={() => onPersonClick?.(person)}>
-			<span class="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left sm:px-3">
-				<span class="min-w-8 shrink-0 eyebrow font-semibold text-primary sm:min-w-10">
+			<span
+				class="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left max-md:flex-col max-md:items-stretch max-md:justify-center max-md:gap-0 max-md:px-1.5 max-md:py-0 md:px-3"
+			>
+				<span class="flex min-w-8 shrink-0 items-baseline gap-1 eyebrow font-semibold text-primary sm:min-w-10">
 					{person.rank}
+					<span
+						class="min-w-0 truncate font-body text-xs font-normal tracking-normal text-muted-foreground normal-case md:hidden"
+						>{person.firstName}</span
+					>
+					{#if loss}
+						<span
+							class={[
+								'ml-auto shrink-0 rounded-md px-1 leading-tight md:hidden',
+								loss.triggerType === 'ETS'
+									? 'bg-warning-muted text-warning-foreground'
+									: 'bg-muted text-muted-foreground'
+							]}
+							title="{loss.triggerType} in {loss.daysRemaining} day{loss.daysRemaining === 1 ? '' : 's'}"
+							>{loss.triggerType === 'ETS' ? 'ETS' : 'PCS'}</span
+						>
+					{/if}
 				</span>
 				<span class="flex min-w-0 flex-col overflow-hidden">
 					<span class="flex min-w-0 items-center gap-1.5">
 						<span class="overflow-hidden text-sm font-semibold text-ellipsis whitespace-nowrap text-foreground"
-							>{person.lastName}, {person.firstName}</span
+							>{person.lastName}<span class="max-md:hidden">, {person.firstName}</span></span
 						>
 						{#if onboarding}
 							<span class="size-2 shrink-0 rounded-sm bg-primary" title="Active onboarding"></span>
@@ -101,7 +121,7 @@
 						{#if loss}
 							<span
 								class={[
-									'shrink-0 rounded-md px-1 py-px eyebrow leading-tight font-semibold',
+									'shrink-0 rounded-md px-1 py-px eyebrow leading-tight font-semibold max-md:hidden',
 									loss.triggerType === 'ETS'
 										? 'bg-warning-muted text-warning-foreground'
 										: 'bg-muted text-muted-foreground'
@@ -113,7 +133,7 @@
 						{/if}
 					</span>
 					{#if showPersonnelRoles && person.clinicRole}
-						<span class="overflow-hidden eyebrow text-ellipsis whitespace-nowrap max-sm:hidden">
+						<span class="overflow-hidden eyebrow text-ellipsis whitespace-nowrap max-md:hidden">
 							{person.clinicRole}
 						</span>
 					{/if}
@@ -135,6 +155,7 @@
 		layout={fitted.layout}
 		{personLabel}
 		size="month"
+		{phoneCodes}
 		{selectedEntryId}
 		{selection}
 		markers={fitted.markers}

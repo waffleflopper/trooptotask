@@ -6,6 +6,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/sve
 import { resetHistory } from '$lib/test-support/shallowHistory.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
 import CalendarPageView from './CalendarPageView.svelte';
+import CalendarAgenda from './calendar-agenda/CalendarAgenda.svelte';
+import type { AgendaDay } from '../utils/calendarAgenda';
 import { CalendarPageContext, type CalendarPageData } from '../contexts/CalendarPageContext.svelte';
 import { availabilityStore } from '$features/calendar/stores/availability.svelte';
 import { statusTypesStore } from '$features/calendar/stores/statusTypes.svelte';
@@ -15,7 +17,10 @@ import type { Personnel } from '$features/personnel/contracts';
 
 const gotoMock = vi.hoisted(() => vi.fn());
 
-vi.mock('$app/state', async () => ({ page: (await import('$lib/test-support/shallowHistory.svelte')).page }));
+vi.mock('$app/state', async () => ({
+	page: (await import('$lib/test-support/shallowHistory.svelte')).page,
+	navigating: { type: null }
+}));
 vi.mock('$app/navigation', async (importOriginal) => {
 	const history = await import('$lib/test-support/shallowHistory.svelte');
 	return {
@@ -327,5 +332,109 @@ describe('CalendarPageView', () => {
 			expect(ctx.editorEntryHeld).toBe(true);
 			expect(info).toHaveBeenCalledWith('Save or cancel your changes before leaving.');
 		});
+	});
+});
+
+describe('CalendarAgenda opening on today', () => {
+	const week = (todayIndex: number | null): AgendaDay[] =>
+		Array.from({ length: 7 }, (_, index) => ({
+			date: new Date(2026, 11, 14 + index),
+			dateKey: `2026-12-${14 + index}`,
+			today: index === todayIndex,
+			available: 3,
+			total: 3,
+			people: []
+		}));
+	let resize: () => void = () => {};
+	let scrollTo: ReturnType<typeof vi.fn>;
+	let style: HTMLStyleElement;
+	let clock = 1_000_000;
+
+	beforeEach(() => {
+		// Each test starts well after the last browser Back, which the agenda remembers for a few seconds.
+		clock += 60_000;
+		vi.spyOn(performance, 'now').mockImplementation(() => clock);
+		scrollTo = vi.fn();
+		vi.stubGlobal('scrollTo', scrollTo);
+		vi.stubGlobal('innerHeight', 844);
+		vi.stubGlobal(
+			'ResizeObserver',
+			class {
+				constructor(callback: () => void) {
+					resize = callback;
+				}
+				observe() {}
+				disconnect() {}
+			}
+		);
+		// A phone: the page scrolls and the list does not. Today's card is far below the fold.
+		style = document.head.appendChild(document.createElement('style'));
+		style.textContent =
+			'[data-testid=calendar-agenda] { overflow-y: visible; } [data-today] { scroll-margin-top: 56px; scroll-margin-bottom: 83px; }';
+		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+			return { top: this.hasAttribute('data-today') ? 1200 : 0, bottom: 0, height: 0 } as DOMRect;
+		});
+	});
+	afterEach(() => style.remove());
+
+	const open = (props: Partial<{ days: AgendaDay[]; todayRequested: boolean; onTodayShown: () => void }> = {}) =>
+		render(CalendarAgenda, { days: week(6), rosterEmpty: null, onClearFilters: vi.fn(), ...props });
+
+	it('brings today under the pinned header when it opens below the fold', () => {
+		open();
+
+		expect(scrollTo).toHaveBeenCalledWith({ top: 1200 - 56 - 12, behavior: 'instant' });
+	});
+
+	it('leaves the view alone when the period has no today', () => {
+		open({ days: week(null) });
+
+		expect(scrollTo).not.toHaveBeenCalled();
+	});
+
+	it('leaves a page alone that opens already scrolled, or just after browser Back', () => {
+		vi.stubGlobal('scrollY', 300);
+		open();
+		cleanup();
+		vi.stubGlobal('scrollY', 0);
+		dispatchEvent(new PopStateEvent('popstate'));
+		open();
+
+		expect(scrollTo).not.toHaveBeenCalled();
+	});
+
+	it('brings the card back while the page settles, and stops once the person touches it', async () => {
+		open();
+		scrollTo.mockClear();
+
+		resize();
+		expect(scrollTo).toHaveBeenCalledOnce();
+
+		await fireEvent.touchStart(document.body);
+		scrollTo.mockClear();
+		resize();
+		expect(scrollTo).not.toHaveBeenCalled();
+	});
+
+	it('brings today into view when Today is pressed, even after the person has scrolled', async () => {
+		const onTodayShown = vi.fn();
+		vi.stubGlobal('scrollY', 300);
+		const { rerender } = open({ onTodayShown });
+		expect(scrollTo).not.toHaveBeenCalled();
+
+		await rerender({ todayRequested: true });
+
+		expect(scrollTo).toHaveBeenCalledOnce();
+		expect(onTodayShown).toHaveBeenCalledOnce();
+	});
+
+	it('keeps the request for Today until the period that holds it has loaded', async () => {
+		const onTodayShown = vi.fn();
+		const { rerender } = open({ days: week(null), todayRequested: true, onTodayShown });
+		expect(onTodayShown).not.toHaveBeenCalled();
+
+		await rerender({ days: week(6) });
+
+		expect(onTodayShown).toHaveBeenCalledOnce();
 	});
 });

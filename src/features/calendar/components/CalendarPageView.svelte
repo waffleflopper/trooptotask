@@ -370,6 +370,12 @@
 	type PeriodRegion = { kind: 'ready' } | { kind: 'loading' } | { kind: 'error'; retry?: () => void };
 	const weekPeriod = $derived(ctx.viewMode === 'week' || ctx.viewMode === 'agenda');
 	const scrollsWithPage = $derived(ctx.viewMode === 'agenda');
+	// Only the Agenda follows Today to its card. The other views have their own way of showing it.
+	let todayShown = $state(untrack(() => ctx.todayPresses));
+	$effect(() => {
+		if (ctx.viewMode !== 'agenda') todayShown = ctx.todayPresses;
+	});
+
 	const periodRegion = $derived.by((): PeriodRegion => {
 		if (!weekPeriod || rangeStatus === 'ready') return { kind: 'ready' };
 		return rangeStatus === 'error' ? { kind: 'error', retry: onRetryRange } : { kind: 'loading' };
@@ -609,6 +615,8 @@
 						onAddStatus={ctx.canAddStatus ? (date) => ctx.openAddStatus(date) : undefined}
 						onOpenEntry={(person, entry, anchor) => ctx.openEntry(person, entry.id, anchor)}
 						{popoverEntry}
+						todayRequested={ctx.todayPresses !== todayShown}
+						onTodayShown={() => (todayShown = ctx.todayPresses)}
 					/>
 				{:else}
 					<Calendar

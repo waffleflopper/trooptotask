@@ -42,7 +42,9 @@ month and long-range views.
 - `calendar-agenda`: `Agenda` lists the same week day by day. Each day shows its date, a Special Day's name, `N available`
   and only the people who are out or on duty, one row per person with that day's statuses and duties together; a duty
   whose person is out carries the conflict mark and reason. A day with no one says `No one out or on duty.` It follows
-  the group filter and the reader's scope and shows the entries the month grid shows.
+  the group filter and the reader's scope and shows the entries the month grid shows. It opens with today's card in
+  view under the pinned header, and `Today` does the same. A period without today is not scrolled. The page does not
+  move it after the person scrolls, on browser Back to a restored position, or when the data refreshes.
 - `calendar-toolbar`: as the page narrows, `Duty planner`, `DA 6`, `Reports`, `Display`, `Events & Taskings` (when
   enabled) and the group filter fold into `More Calendar controls` in that order while `Bulk Status` stays on the row;
   `Settings` and the exports always live in More, after any folded controls.
@@ -376,6 +378,11 @@ Suspenses` with a suspense due in the month (the Events lane and the header diam
     `scrollWidth` of the page and of the grid's scroller: both equal the viewport, with the 120px name column and
     seven day columns visible. At 768x1024 repeat `Agenda` and `Week` and confirm the layout holds. Click
     `Next week` and `Previous week` and confirm the week moves by seven days; click `Today` and confirm today's week.
+    At 390x844 reload on today's week (`$V fixture` names the day) and read `scrollY` and today's card's top once the list
+    shows: the card (the `li` with `Today` in it, now `data-today`) sits under the 56 px header, not below the fold.
+    Scroll up by hand, press `Next week`, then `Today`: the card is under the header again. Scroll by hand, wait three
+    seconds and require `scrollY` unchanged. Open a Person from the list, press browser Back: `scrollY` is what it was.
+    At 1280x800 and 1024x768 the list scrolls inside its box: require the card inside the box with `scrollTop` moved.
     In `Agenda` click a status: the same entry popover as the month's bar opens with the status, dates and note. As a
     reader who can edit assignments, click a duty: the Daily Assignments editor opens for that date; a view-only reader
     sees the duty as text.

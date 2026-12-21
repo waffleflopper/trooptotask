@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
+	import { untrack } from 'svelte';
 	import { personFullName } from '$lib/domain/personName';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
@@ -16,6 +18,7 @@
 	import AssignmentCodeChip from '../AssignmentCodeChip.svelte';
 	import { CalendarStatusBadge } from '../calendar-status-badge';
 	import AgendaDayCard from './AgendaDayCard.svelte';
+	import { cameBackByHistory, revealAgendaDay } from './revealAgendaDay';
 
 	interface Props {
 		days: readonly AgendaDay[];
@@ -26,6 +29,9 @@
 		onAddStatus?: (date: Date) => void;
 		onOpenEntry?: (person: Personnel, entry: AvailabilityEntry, anchor: HTMLElement) => void;
 		popoverEntry?: { personId: string; entryId: string } | null;
+		/** Today was pressed and its card has not been brought into view yet. */
+		todayRequested?: boolean;
+		onTodayShown?: () => void;
 	}
 
 	let {
@@ -36,8 +42,71 @@
 		onDutyClick,
 		onAddStatus,
 		onOpenEntry,
-		popoverEntry = null
+		popoverEntry = null,
+		todayRequested = false,
+		onTodayShown
 	}: Props = $props();
+
+	// Today's card is brought into view when the agenda opens or Today is pressed. The page keeps settling for a moment
+	// after that, as fonts and rows arrive above the card, so the card is brought back until the person scrolls or
+	// the moment ends. Nothing here moves the view after that, so a refresh is left alone. Nor is a page that opens
+	// already scrolled, or just after browser Back, which put it where the person left it.
+	const SETTLE_MS = 2500;
+	let scroller = $state<HTMLElement | null>(null);
+	let list = $state<HTMLElement | null>(null);
+	let settling = false;
+	let settleTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function reveal() {
+		const card = scroller?.querySelector<HTMLElement>('[data-today]');
+		if (scroller && card) revealAgendaDay(scroller, card);
+		return !!card;
+	}
+	function startSettling() {
+		settling = true;
+		clearTimeout(settleTimer);
+		settleTimer = setTimeout(() => (settling = false), SETTLE_MS);
+	}
+	function stopSettling() {
+		settling = false;
+		clearTimeout(settleTimer);
+	}
+
+	$effect(() => {
+		if (!scroller) return;
+		const watched = scroller;
+		const observer = new ResizeObserver(() => {
+			if (settling) reveal();
+		});
+		observer.observe(watched);
+		if (list) observer.observe(list);
+		observer.observe(document.body);
+		const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+		for (const type of inputs) addEventListener(type, stopSettling, { capture: true, passive: true });
+		const placed = getComputedStyle(watched).overflowY === 'visible' && (scrollY > 0 || cameBackByHistory());
+		if (!placed && untrack(reveal)) startSettling();
+		return () => {
+			observer.disconnect();
+			for (const type of inputs) removeEventListener(type, stopSettling, { capture: true });
+			clearTimeout(settleTimer);
+		};
+	});
+
+	// Pressing Today asks for the card even when the period has to load first, so the request waits for it.
+	$effect(() => {
+		void days;
+		if (!todayRequested) return;
+		untrack(() => {
+			if (!reveal()) return;
+			startSettling();
+			onTodayShown?.();
+		});
+	});
+
+	// A link that opens the Calendar scrolls to the top after the page is in place.
+	afterNavigate(({ type }) => {
+		if (settling && type !== 'popstate') reveal();
+	});
 
 	function statusLabel(span: CalendarSpan): string {
 		return availabilityEntryLabel(span.entry, new Map([[span.status.id, span.status.name]]));
@@ -52,10 +121,14 @@
 {#if rosterEmpty}
 	<CalendarRosterEmpty reason={rosterEmpty} class="min-h-52" {personnelHref} {onClearFilters} />
 {:else}
-	<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain max-md:overflow-visible" data-testid="calendar-agenda">
-		<ol class="mx-auto flex w-full max-w-3xl flex-col gap-3">
+	<div
+		bind:this={scroller}
+		class="min-h-0 flex-1 overflow-y-auto overscroll-contain max-md:overflow-visible"
+		data-testid="calendar-agenda"
+	>
+		<ol bind:this={list} class="mx-auto flex w-full max-w-3xl flex-col gap-3">
 			{#each days as day (day.dateKey)}
-				<li data-date={day.dateKey}>
+				<li data-date={day.dateKey} data-today={day.today || undefined}>
 					<AgendaDayCard>
 						{#snippet header()}
 							<h3 class="font-heading text-sm font-bold text-foreground">{formatWeekdayDayMonth(day.dateKey)}</h3>

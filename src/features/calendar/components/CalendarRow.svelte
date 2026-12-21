@@ -89,18 +89,20 @@
 	<div class="sticky left-0 z-3 h-full border-r border-b border-border bg-card">
 		<Button variant="cell" size="none" class="size-full justify-start" onclick={() => onPersonClick?.(person)}>
 			<span
-				class="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left max-md:flex-col max-md:items-stretch max-md:justify-center max-md:gap-0 max-md:px-1.5 max-md:py-0 md:px-3"
+				class="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left max-md:flex-col max-md:items-stretch max-md:justify-center max-md:gap-0 max-md:overflow-hidden max-md:px-1.5 max-md:py-0 md:px-3"
 			>
-				<span class="flex min-w-8 shrink-0 items-baseline gap-1 eyebrow font-semibold text-primary sm:min-w-10">
-					{person.rank}
-					<span
-						class="min-w-0 truncate font-body text-xs font-normal tracking-normal text-muted-foreground normal-case md:hidden"
-						>{person.firstName}</span
-					>
+				<!-- A phone's first line: rank and first name give way to the badge, the first name before the rank. -->
+				<span class="flex min-w-8 shrink-0 items-baseline gap-1 sm:min-w-10">
+					<span class="min-w-0 flex-1 truncate eyebrow font-semibold text-primary md:flex-none">
+						{person.rank}
+						<span class="font-body text-xs font-normal tracking-normal text-muted-foreground normal-case md:hidden"
+							>{person.firstName}</span
+						>
+					</span>
 					{#if loss}
 						<span
 							class={[
-								'ml-auto shrink-0 rounded-md px-1 leading-tight md:hidden',
+								'shrink-0 rounded-md px-1 eyebrow leading-tight font-semibold md:hidden',
 								loss.triggerType === 'ETS'
 									? 'bg-warning-muted text-warning-foreground'
 									: 'bg-muted text-muted-foreground'
@@ -111,17 +113,17 @@
 					{/if}
 				</span>
 				<span class="flex min-w-0 flex-col overflow-hidden">
-					<span class="flex min-w-0 items-center gap-1.5">
+					<span class="flex min-w-0 items-center">
 						<span class="overflow-hidden text-sm font-semibold text-ellipsis whitespace-nowrap text-foreground"
 							>{person.lastName}<span class="max-md:hidden">, {person.firstName}</span></span
 						>
 						{#if onboarding}
-							<span class="size-2 shrink-0 rounded-sm bg-primary" title="Active onboarding"></span>
+							<span class="ml-1.5 size-2 shrink-0 rounded-sm bg-primary" title="Active onboarding"></span>
 						{/if}
 						{#if loss}
 							<span
 								class={[
-									'shrink-0 rounded-md px-1 py-px eyebrow leading-tight font-semibold max-md:hidden',
+									'ml-1.5 shrink-0 rounded-md px-1 py-px eyebrow leading-tight font-semibold max-md:hidden',
 									loss.triggerType === 'ETS'
 										? 'bg-warning-muted text-warning-foreground'
 										: 'bg-muted text-muted-foreground'
@@ -130,6 +132,12 @@
 								title="{loss.triggerType} in {loss.daysRemaining} day{loss.daysRemaining === 1 ? '' : 's'}"
 								>{loss.triggerType === 'ETS' ? 'ETS' : 'PCS'}</span
 							>
+						{/if}
+						{#if showPersonnelRoles && person.clinicRole}
+							<!-- A phone from 640px wide has no third line to spare, so the role follows the surname and gives way to it. -->
+							<span class="min-w-0 flex-1 overflow-hidden max-sm:hidden md:hidden">
+								<span class="block truncate pl-1.5 eyebrow">{person.clinicRole}</span>
+							</span>
 						{/if}
 					</span>
 					{#if showPersonnelRoles && person.clinicRole}

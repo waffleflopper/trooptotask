@@ -312,7 +312,7 @@ describe('CalendarPageView', () => {
 			];
 		}
 
-		function renderCalendar(view: 'month') {
+		function renderCalendar(view: 'month' | 'week') {
 			const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
 			const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
 			ctx.setViewMode(view);
@@ -352,6 +352,27 @@ describe('CalendarPageView', () => {
 			const bar = screen.getByRole('button', { name: 'SGT Smith, Alice, Leave, 20 to 23 October 2026, 4 days' });
 			expect(within(bar).queryByText('LV')).toBeNull();
 			expect(within(bar).getByText('Leave')).toBeTruthy();
+		});
+	});
+
+	describe.each(['month', 'week'] as const)('Show Personnel Roles in %s', (view) => {
+		function renderRoles(showRoles: boolean) {
+			const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
+			const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
+			ctx.setViewMode(view);
+			ctx.showPersonnelRoles = showRoles;
+			render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
+		}
+
+		// Where the role sits on a phone is a CSS breakpoint; this covers that the setting still shows and hides it.
+		it("shows a person's role when the setting is on", () => {
+			renderRoles(true);
+			expect(screen.getAllByText('Medic').length).toBeGreaterThan(0);
+		});
+
+		it('shows no role when the setting is off', () => {
+			renderRoles(false);
+			expect(screen.queryAllByText('Medic')).toHaveLength(0);
 		});
 	});
 });

@@ -386,7 +386,6 @@
 									type="button"
 									size="sm"
 									variant="outline"
-									aria-label="Remove from Group"
 									disabled={pending !== null}
 									onclick={() =>
 										moveMembers(
@@ -395,8 +394,8 @@
 											null
 										)}
 								>
-									<span class="max-sm:hidden" aria-hidden="true">Remove from Group</span>
-									<span class="sm:hidden" aria-hidden="true">Unassign</span>
+									<span class="max-sm:hidden">Remove from Group</span>
+									<span class="sm:hidden">Unassign</span>
 								</Button>
 							{/if}
 						</div>

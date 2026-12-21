@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createClientAccess } from '$lib/access/clientAccess';
-import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import { flushSync } from 'svelte';
+import { createCapabilityMap } from '$lib/access/memberAccessShape';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { resetHistory } from '$lib/test-support/shallowHistory.svelte';
@@ -128,6 +128,118 @@ function makeMockOrg(
 }
 
 describe('CalendarPageView', () => {
+	describe('status codes on a Month bar', () => {
+		const stores = { availability: availabilityStore, statusTypes: statusTypesStore } as unknown as {
+			availability: { items: unknown[] };
+			statusTypes: { items: unknown[] };
+		};
+
+		function seed(shortLabel: string | null) {
+			calendarStore.goToMonth(2026, 9);
+			stores.statusTypes.items = [
+				{ id: 'leave', name: 'Leave', color: '#16a34a', textColor: '#ffffff', shortLabel, sortOrder: 0 }
+			];
+			stores.availability.items = [
+				{
+					id: 'a1',
+					personnelId: 'p1',
+					statusTypeId: 'leave',
+					startDate: '2026-10-20',
+					endDate: '2026-10-23',
+					note: null
+				}
+			];
+		}
+
+		function renderCalendar(view: 'month' | 'week') {
+			const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
+			const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
+			ctx.setViewMode(view);
+			render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
+			return ctx;
+		}
+
+		afterEach(() => {
+			stores.statusTypes.items = [];
+			stores.availability.items = [];
+		});
+
+		// Which text a phone shows is decided by CSS breakpoints, so this covers the content and the accessible
+		// name. Pinning and fit rest on the phone captures in the pull request.
+		it("carries the unit's One-day label and keeps the full status name for assistive technology", () => {
+			seed('LV');
+			renderCalendar('month');
+
+			const bar = screen.getByRole('button', { name: 'SGT Smith, Alice, Leave, 20 to 23 October 2026, 4 days' });
+			expect(within(bar).getByText('LV')).toBeTruthy();
+		});
+
+		it('falls back to the first three letters of the status name', () => {
+			seed(null);
+			renderCalendar('month');
+
+			const bar = screen.getByRole('button', { name: 'SGT Smith, Alice, Leave, 20 to 23 October 2026, 4 days' });
+			expect(within(bar).getByText('LEA')).toBeTruthy();
+		});
+
+		it('keeps the full status text when Show Status Text is on', () => {
+			seed('LV');
+			const ctx = renderCalendar('month');
+			ctx.showStatusText = true;
+			flushSync();
+
+			const bar = screen.getByRole('button', { name: 'SGT Smith, Alice, Leave, 20 to 23 October 2026, 4 days' });
+			expect(within(bar).queryByText('LV')).toBeNull();
+			expect(within(bar).getByText('Leave')).toBeTruthy();
+		});
+	});
+
+	describe.each(['month', 'week'] as const)('row height with larger text in %s', (view) => {
+		afterEach(() => {
+			document.documentElement.style.fontSize = '';
+		});
+
+		// The name, badges and bars are rem, so a row that stays a fixed 44px clips the surname at 200% text.
+		function personRowHeight(rootFontSize: string) {
+			document.documentElement.style.fontSize = rootFontSize;
+			const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
+			const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
+			ctx.setViewMode(view);
+			render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
+			const row = document.querySelector<HTMLElement>('[data-person-id]')!.closest<HTMLElement>('.virtual-row')!;
+			return row.style.getPropertyValue('--row-height');
+		}
+
+		it('keeps 44px rows at the default text size', () => {
+			expect(personRowHeight('16px')).toBe('44px');
+		});
+
+		it('doubles the row height when the root text is 200%', () => {
+			expect(personRowHeight('32px')).toBe('88px');
+		});
+	});
+
+	describe.each(['month', 'week'] as const)('Show Personnel Roles in %s', (view) => {
+		function renderRoles(showRoles: boolean) {
+			const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
+			const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
+			ctx.setViewMode(view);
+			ctx.showPersonnelRoles = showRoles;
+			render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
+		}
+
+		// Where the role sits on a phone is a CSS breakpoint; this covers that the setting still shows and hides it.
+		it("shows a person's role when the setting is on", () => {
+			renderRoles(true);
+			expect(screen.getAllByText('Medic').length).toBeGreaterThan(0);
+		});
+
+		it('shows no role when the setting is off', () => {
+			renderRoles(false);
+			expect(screen.queryAllByText('Medic')).toHaveLength(0);
+		});
+	});
+
 	it('gives grips only to an entry opened from its own bar, and edits a hidden one by its dates', async () => {
 		calendarStore.goToMonth(2026, 9);
 		const stores = { availability: availabilityStore, statusTypes: statusTypesStore } as unknown as {
@@ -287,117 +399,5 @@ describe('CalendarPageView', () => {
 			stores.statusTypes.items = [];
 			stores.availability.items = [];
 		}
-	});
-
-	describe('status codes on a Month bar', () => {
-		const stores = { availability: availabilityStore, statusTypes: statusTypesStore } as unknown as {
-			availability: { items: unknown[] };
-			statusTypes: { items: unknown[] };
-		};
-
-		function seed(shortLabel: string | null) {
-			calendarStore.goToMonth(2026, 9);
-			stores.statusTypes.items = [
-				{ id: 'leave', name: 'Leave', color: '#16a34a', textColor: '#ffffff', shortLabel, sortOrder: 0 }
-			];
-			stores.availability.items = [
-				{
-					id: 'a1',
-					personnelId: 'p1',
-					statusTypeId: 'leave',
-					startDate: '2026-10-20',
-					endDate: '2026-10-23',
-					note: null
-				}
-			];
-		}
-
-		function renderCalendar(view: 'month' | 'week') {
-			const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
-			const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
-			ctx.setViewMode(view);
-			render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
-			return ctx;
-		}
-
-		afterEach(() => {
-			stores.statusTypes.items = [];
-			stores.availability.items = [];
-		});
-
-		// Which text a phone shows is decided by CSS breakpoints, so this covers the content and the accessible
-		// name. Pinning and fit rest on the phone captures in the pull request.
-		it("carries the unit's One-day label and keeps the full status name for assistive technology", () => {
-			seed('LV');
-			renderCalendar('month');
-
-			const bar = screen.getByRole('button', { name: 'SGT Smith, Alice, Leave, 20 to 23 October 2026, 4 days' });
-			expect(within(bar).getByText('LV')).toBeTruthy();
-		});
-
-		it('falls back to the first three letters of the status name', () => {
-			seed(null);
-			renderCalendar('month');
-
-			const bar = screen.getByRole('button', { name: 'SGT Smith, Alice, Leave, 20 to 23 October 2026, 4 days' });
-			expect(within(bar).getByText('LEA')).toBeTruthy();
-		});
-
-		it('keeps the full status text when Show Status Text is on', () => {
-			seed('LV');
-			const ctx = renderCalendar('month');
-			ctx.showStatusText = true;
-			flushSync();
-
-			const bar = screen.getByRole('button', { name: 'SGT Smith, Alice, Leave, 20 to 23 October 2026, 4 days' });
-			expect(within(bar).queryByText('LV')).toBeNull();
-			expect(within(bar).getByText('Leave')).toBeTruthy();
-		});
-	});
-
-	describe.each(['month', 'week'] as const)('row height with larger text in %s', (view) => {
-		afterEach(() => {
-			document.documentElement.style.fontSize = '';
-		});
-
-		// The name, badges and bars are rem, so a row that stays a fixed 44px clips the surname at 200% text.
-		function personRowHeight(rootFontSize: string) {
-			document.documentElement.style.fontSize = rootFontSize;
-			const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
-			const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
-			ctx.setViewMode(view);
-			render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
-			const row = document.querySelector<HTMLElement>('[data-person-id]')!.closest<HTMLElement>('.virtual-row')!;
-			return row.style.getPropertyValue('--row-height');
-		}
-
-		it('keeps 44px rows at the default text size', () => {
-			expect(personRowHeight('16px')).toBe('44px');
-		});
-
-		it('doubles the row height when the root text is 200%', () => {
-			expect(personRowHeight('32px')).toBe('88px');
-		});
-	});
-
-	describe.each(['month', 'week'] as const)('Show Personnel Roles in %s', (view) => {
-		function renderRoles(showRoles: boolean) {
-			const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
-			const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
-			ctx.setViewMode(view);
-			ctx.showPersonnelRoles = showRoles;
-			render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
-		}
-
-		// Where the role sits on a phone is a CSS breakpoint; this covers that the setting still shows and hides it.
-		it("shows a person's role when the setting is on", () => {
-			renderRoles(true);
-			expect(screen.getAllByText('Medic').length).toBeGreaterThan(0);
-		});
-
-		it('shows no role when the setting is off', () => {
-			renderRoles(false);
-			expect(screen.queryAllByText('Medic')).toHaveLength(0);
-		});
 	});
 });

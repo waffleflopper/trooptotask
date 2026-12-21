@@ -435,9 +435,27 @@
 	{/if}
 {/snippet}
 
+{#snippet personLabel(row: MatrixRow, tag: string | undefined)}
+	<span class="w-8 shrink-0 font-mono text-xs font-medium text-muted-foreground max-sm:w-auto max-sm:truncate"
+		>{row.meta.rank}</span
+	>
+	<span class="min-w-0 truncate text-xs text-muted-foreground sm:hidden">{row.meta.person.firstName}</span>
+	<span class="truncate text-sm font-medium max-sm:hidden">{row.label}</span>
+	<span class="truncate text-sm font-medium max-sm:col-span-3 max-sm:row-start-2 sm:hidden"
+		>{row.meta.person.lastName}</span
+	>
+	{#if tag}
+		<span
+			class="shrink-0 rounded-sm border border-border px-1 font-mono text-xs text-muted-foreground max-sm:col-start-3 max-sm:row-start-1"
+		>
+			{tag}
+		</span>
+	{/if}
+{/snippet}
+
 {#snippet matrixRow(row: MatrixRow, virtualIndex: number)}
 	<OperationalMatrix.Row {row} virtualIndex={virtualIndex + HEADER_ROW_COUNT}>
-		<OperationalMatrix.RowHeader {row} sticky class="w-48 min-w-32 max-w-48 sm:min-w-48">
+		<OperationalMatrix.RowHeader {row} sticky snug class="w-30 max-w-30 min-w-30 sm:w-48 sm:max-w-48 sm:min-w-48">
 			{@const tag = departureTags.get(row.id)}
 			{#if onPersonClick}
 				<Button
@@ -447,29 +465,17 @@
 					data-person-opener={row.id}
 					onclick={(event) => onPersonClick?.(row.meta.person, event.currentTarget)}
 				>
-					<span class="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
-						<span class="w-8 shrink-0 font-mono text-xs font-medium text-muted-foreground">
-							{row.meta.rank}
-						</span>
-						<span class="truncate text-sm font-medium">{row.label}</span>
-						{#if tag}
-							<span class="shrink-0 rounded-sm border border-border px-1 font-mono text-xs text-muted-foreground">
-								{tag}
-							</span>
-						{/if}
+					<span
+						class="flex min-w-0 flex-1 items-center gap-2 max-sm:grid max-sm:grid-cols-[minmax(0,max-content)_minmax(0,1fr)_auto] max-sm:items-baseline max-sm:gap-x-1 max-sm:gap-y-0 sm:gap-4"
+					>
+						{@render personLabel(row, tag)}
 					</span>
 				</Button>
 			{:else}
-				<span class="flex items-baseline gap-2 text-foreground sm:gap-4">
-					<span class="w-8 shrink-0 font-mono text-xs font-medium text-muted-foreground">
-						{row.meta.rank}
-					</span>
-					<span class="truncate text-sm font-medium">{row.label}</span>
-					{#if tag}
-						<span class="shrink-0 rounded-sm border border-border px-1 font-mono text-xs text-muted-foreground">
-							{tag}
-						</span>
-					{/if}
+				<span
+					class="flex items-baseline gap-2 text-foreground max-sm:grid max-sm:grid-cols-[minmax(0,max-content)_minmax(0,1fr)_auto] max-sm:gap-x-1 max-sm:gap-y-0 sm:gap-4"
+				>
+					{@render personLabel(row, tag)}
 				</span>
 			{/if}
 		</OperationalMatrix.RowHeader>
@@ -481,7 +487,7 @@
 				{column}
 				ariaLabel={`${row.meta.person.lastName} ${column.label}: ${getCellStatusLabel(cell.statusInfo)}`}
 				onSelect={onRecord ? () => openRecord(row.meta.person, column.meta.type) : undefined}
-				class="min-w-28 sm:min-w-32"
+				class="min-w-15 sm:min-w-32"
 			>
 				<TrainingMatrixCell
 					status={cell.statusInfo.status}
@@ -536,7 +542,7 @@
 
 		<OperationalMatrix.Viewport
 			ariaLabel="Training matrix viewport"
-			class="h-full min-h-0 max-md:fill-below-header max-md:data-page-first:overflow-y-hidden"
+			class="h-full min-h-0 max-md:h-auto max-md:max-fill-below-header max-md:data-page-first:overflow-y-hidden"
 			{@attach pageFirst}
 			virtualized
 			onViewportHeightChange={(height) => (measuredViewportHeight = height)}
@@ -551,7 +557,12 @@
 			>
 				<OperationalMatrix.Header>
 					<OperationalMatrix.HeaderRow aria-rowindex={1}>
-						<OperationalMatrix.CornerCell sticky class="w-32 min-w-32 sm:w-48 sm:min-w-48" aria-sort={ariaSort('name')}>
+						<OperationalMatrix.CornerCell
+							sticky
+							snug
+							class="w-30 min-w-30 sm:w-48 sm:min-w-48"
+							aria-sort={ariaSort('name')}
+						>
 							<Button variant="ghost" size="none" onclick={() => table.toggleSort('name')}>
 								<span class="eyebrow flex items-center gap-2">
 									<span>Personnel<span aria-hidden="true">{sortIndicator('name')}</span></span>
@@ -563,7 +574,8 @@
 							<OperationalMatrix.ColumnHeader
 								{column}
 								sticky
-								class="h-16 w-28 min-w-28 sm:w-32 sm:min-w-32"
+								snug
+								class="h-16 w-15 min-w-15 sm:w-32 sm:min-w-32"
 								aria-sort={ariaSort(column.id)}
 							>
 								<Button
@@ -572,15 +584,15 @@
 									class="h-full w-full text-center whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11"
 									onclick={() => table.toggleSort(column.id)}
 								>
-									<span class="flex min-w-0 flex-col items-center gap-0.5 px-1">
-										<span class="flex min-w-0 items-start gap-1.5">
+									<span class="flex min-w-0 flex-col items-center gap-0.5 px-1 max-sm:px-0">
+										<span class="flex min-w-0 items-start gap-1.5 max-sm:flex-col max-sm:items-center max-sm:gap-0.5">
 											<span
 												class="mt-1 size-2 shrink-0 rounded-sm bg-(--type-color)"
 												style:--type-color={column.meta.color}
 												aria-hidden="true"
 											></span>
 											<span
-												class="line-clamp-2 font-sans text-xs font-bold normal-case tracking-normal text-foreground"
+												class="line-clamp-2 font-sans text-xs font-bold tracking-normal text-foreground normal-case max-sm:line-clamp-3 max-sm:pb-0.5 max-sm:font-heading max-sm:leading-3.5 max-sm:font-semibold"
 											>
 												{column.label}<span aria-hidden="true">{sortIndicator(column.id)}</span>
 											</span>

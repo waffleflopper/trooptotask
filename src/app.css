@@ -330,6 +330,11 @@
 	);
 }
 
+/* `fill-below-header` as a ceiling, so a short list ends at its last row instead of leaving an empty frame. */
+@utility max-fill-below-header {
+	max-height: calc(100dvh - var(--header-height) - var(--safe-top) - var(--safe-bottom) - var(--tab-bar-height));
+}
+
 @utility fill-below-header {
 	height: calc(100dvh - var(--header-height) - var(--safe-top) - var(--safe-bottom) - var(--tab-bar-height));
 }

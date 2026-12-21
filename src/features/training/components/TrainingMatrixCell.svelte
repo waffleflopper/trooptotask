@@ -44,13 +44,13 @@
 	data-slot="training-matrix-cell"
 	data-status={status}
 	class={cn(
-		'm-0.75 inline-flex flex-1 items-center justify-center overflow-hidden px-1 text-center font-mono text-xs tracking-wider',
+		'm-0.75 inline-flex flex-1 items-center justify-center overflow-hidden px-1 text-center font-mono text-xs tracking-wider max-sm:m-0.5 max-sm:px-0 max-sm:leading-3.5 max-sm:tracking-normal',
 		trainingMatrixCellClass(status, colorAll),
 		className
 	)}
 	{...restProps}
 >
-	<span class="truncate" aria-hidden={srLabel ? 'true' : undefined}>{label}</span>
+	<span class="truncate max-sm:whitespace-normal" aria-hidden={srLabel ? 'true' : undefined}>{label}</span>
 	{#if srLabel}
 		<span class="sr-only">{srLabel}</span>
 	{/if}

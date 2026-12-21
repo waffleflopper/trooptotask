@@ -243,7 +243,8 @@ distinct from ordinary UI or authorization proof.
     taller. At 568x320 with 200% text, and at 844x190 (a landscape keyboard), the column scrolls. Require every tab to
     stay at least 44 px tall there too, and the current tab is in view on load, after a
     client-side navigation and when the height changes, with the page's scroll position and the focused field
-    unchanged. At 390x380 and 360x300 touch with the Personnel search focused and `Able` typed, require the bottom bar,
+    unchanged. With `--safe-bottom` set to 21px on `<html>`, the bottom of the current tab also stays 21 px above the
+    bottom of the screen. At 390x380 and 360x300 touch with the Personnel search focused and `Able` typed, require the bottom bar,
     the input still focused with the same text and caret, and the same after returning to 390x844. Rotate to 390x844 and back; the scroll position and an open `More`
     sheet survive. On `/org/new` require `--nav-rail-width` 0px.
 12. Open Leave Unit as a nonowner, enter YES and cancel without dispatching. Open it again then replace

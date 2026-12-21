@@ -24,7 +24,8 @@
 	let nav: HTMLElement | undefined = $state();
 
 	// Brings the current tab into view in a column that scrolls, when the page changes and when the column's height does
-	// (a turn, a keyboard). `block: 'nearest'` moves only the column, and nothing here takes focus.
+	// (a turn, a keyboard). `block: 'nearest'` moves only the column, whose scroll padding keeps the tab clear of the
+	// safe areas, and nothing here takes focus.
 	$effect(() => {
 		const column = nav;
 		if (!column) return;
@@ -43,7 +44,7 @@
 <nav
 	bind:this={nav}
 	aria-label="Main"
-	class="fixed inset-x-0 bottom-0 z-20 flex h-[calc(var(--tab-bar-height)+var(--safe-bottom))] border-t border-border bg-background pr-safe pb-safe pl-safe md:hidden short-touch:inset-y-0 short-touch:right-auto short-touch:h-auto short-touch:w-[calc(var(--nav-rail-width)+var(--safe-left))] short-touch:flex-col short-touch:overflow-y-auto short-touch:border-t-0 short-touch:border-r short-touch:pt-safe short-touch:pr-0"
+	class="fixed inset-x-0 bottom-0 z-20 flex h-[calc(var(--tab-bar-height)+var(--safe-bottom))] border-t border-border bg-background pr-safe pb-safe pl-safe md:hidden short-touch:inset-y-0 short-touch:right-auto short-touch:h-auto short-touch:w-[calc(var(--nav-rail-width)+var(--safe-left))] short-touch:flex-col short-touch:overflow-y-auto short-touch:scroll-pt-(--safe-top) short-touch:scroll-pb-(--safe-bottom) short-touch:border-t-0 short-touch:border-r short-touch:pt-safe short-touch:pr-0"
 	data-phone-tab-bar
 	data-print-chrome
 >

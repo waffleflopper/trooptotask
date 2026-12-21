@@ -480,14 +480,19 @@ describe('PersonnelPageView', () => {
 			expect(within(dialog).getByText(/^Archive 130 personnel\?/)).toBeTruthy();
 		});
 
-		it('puts Clear selection before the action buttons so Tab follows the top row of a phone', async () => {
+		it('keeps Tab order the same as what shows: Clear first on a phone, last on a wide bar', async () => {
 			render(PersonnelPageView, { props: { ctx: bulkCtx() } });
 			await selectBulkPersonnel(['Select SGT Smith, Jane']);
 
+			// Tests apply no styles, so both Clear buttons exist. Each is hidden by the container query that does not suit it.
 			const buttons = bulkBar().getAllByRole('button');
-			const position = (name: string | RegExp) => buttons.indexOf(bulkBar().getByRole('button', { name }));
-			expect(position('Clear selection')).toBeLessThan(position('Follow-up for each'));
-			expect(position('Clear selection')).toBeLessThan(position('Archive…'));
+			const clears = buttons.filter((button) => button.getAttribute('aria-label') === 'Clear selection');
+			expect(clears).toHaveLength(2);
+			const position = (name: string) => buttons.indexOf(bulkBar().getByRole('button', { name }));
+			expect(buttons.indexOf(clears[0])).toBeLessThan(position('Follow-up for each'));
+			expect(buttons.indexOf(clears[1])).toBeGreaterThan(position('Archive…'));
+			expect(clears[0].className).toContain('@[60rem]/roster:hidden');
+			expect(clears[1].className).toContain('hidden');
 		});
 
 		it('adds one follow-up for each selected Person in one request and refreshes only their signals', async () => {

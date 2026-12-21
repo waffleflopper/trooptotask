@@ -1,5 +1,5 @@
 import type { DeletionRequestSubmissionPort } from '$features/deletion-requests/index.server';
-import type { ArchivePersonnelBatchResult } from '$features/personnel/contracts';
+import { PERSONNEL_ARCHIVE_BATCH_LIMIT, type ArchivePersonnelBatchResult } from '$features/personnel/contracts';
 import { POLICY_ACTION_CATALOG } from '$lib/access/policyEvaluator';
 import { fail } from '$lib/errors';
 import {
@@ -35,6 +35,8 @@ export function _createPostConfig(
 			const body = await readJsonBody(event);
 			const ids = body.ids;
 			if (!Array.isArray(ids)) fail(400, 'Missing ids');
+			if (ids.length > PERSONNEL_ARCHIVE_BATCH_LIMIT)
+				fail(400, `Archive at most ${PERSONNEL_ARCHIVE_BATCH_LIMIT} People at a time`);
 			if (!ids.every((id): id is string => typeof id === 'string' && validateUUID(id))) {
 				fail(400, 'Invalid resource ID');
 			}

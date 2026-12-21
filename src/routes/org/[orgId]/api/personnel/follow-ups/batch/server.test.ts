@@ -125,7 +125,7 @@ describe('POST /api/personnel/follow-ups/batch', () => {
 		for (const input of [
 			{ personnelIds: [], title: 'Weapons card' },
 			{ personnelIds: ['not-a-uuid'], title: 'Weapons card' },
-			{ personnelIds: Array.from({ length: 501 }, () => able), title: 'Weapons card' },
+			{ personnelIds: Array.from({ length: 1001 }, () => able), title: 'Weapons card' },
 			{ personnelIds: [able], title: '  ' },
 			{ personnelIds: [able], title: 'Weapons card', dueDate: '30 Oct' }
 		]) {

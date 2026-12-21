@@ -120,7 +120,8 @@ export interface PersonnelEditableFields {
 export type PersonnelInsert = Pick<PersonnelEditableFields, 'rank' | 'lastName' | 'firstName' | 'clinicRole'> &
 	Partial<Pick<PersonnelEditableFields, 'mos' | 'ets' | 'deros' | 'groupId'>> & { slug: string };
 
-export const PERSONNEL_FIELD_BATCH_LIMIT = 500;
+export const PERSONNEL_FIELD_BATCH_LIMIT = 1000;
+export const PERSONNEL_ARCHIVE_BATCH_LIMIT = 1000;
 
 export type PersonnelFieldChange =
 	| { field: 'rank'; value: string }

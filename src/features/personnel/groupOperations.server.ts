@@ -128,7 +128,7 @@ interface GroupMembershipContext {
 	groups: Pick<GroupPersistence, 'findReference'>;
 }
 
-export const GROUP_MEMBERSHIP_BATCH_LIMIT = 500;
+export const GROUP_MEMBERSHIP_BATCH_LIMIT = 1000;
 const membershipInput = z.object({
 	personnelIds: z
 		.array(uuidSchema, 'Choose People to move')

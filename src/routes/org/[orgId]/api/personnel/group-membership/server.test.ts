@@ -122,7 +122,7 @@ describe('POST /api/personnel/group-membership', () => {
 		for (const input of [
 			{ personnelIds: [], groupId: bravo },
 			{ personnelIds: ['not-a-uuid'], groupId: bravo },
-			{ personnelIds: Array.from({ length: 501 }, () => able), groupId: bravo },
+			{ personnelIds: Array.from({ length: 1001 }, () => able), groupId: bravo },
 			{ personnelIds: [able] }
 		]) {
 			await expect(move(ctx, input)).rejects.toMatchObject({ status: 400 });

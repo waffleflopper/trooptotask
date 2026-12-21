@@ -15,7 +15,7 @@
 	import { toastStore, type ToastAction } from '$lib/stores/toast.svelte';
 	import { reportClientFailure } from '$lib/stores/errorReportLedger';
 	import type { PersonnelPageContext } from '../../contexts/PersonnelPageContext.svelte';
-	import type { PersonnelBulkField, PersonnelFieldChange } from '../../contracts';
+	import { PERSONNEL_ARCHIVE_BATCH_LIMIT, type PersonnelBulkField, type PersonnelFieldChange } from '../../contracts';
 	import type { Personnel } from '../../personnel.types';
 	import { personnelBulkFieldLabel } from '../../personnelFieldChange';
 	import { rankOptionsFor } from '../../personnelDraft';
@@ -103,26 +103,23 @@
 				(person) => shownGroup.has(person.id),
 				(person) => ({ ...person, groupId: target.id, groupName: target.id ? target.name : '' })
 			);
-			// People the server never answered for are not "skipped": they are the ones to try again.
-			const notDone = result.interrupted?.notDoneIds.length ?? 0;
-			const skipped = selectedCount - result.movedIds.length - notDone;
-			const moved = `Moved ${count(result.movedIds.length)} to ${target.path}${skippedNote(skipped)}`;
-			const message = notDone > 0 ? `${moved} · ${count(notDone)} not moved` : moved;
-			const undo =
-				changed.size === 0
-					? undefined
-					: undoMoveAction(
-							orgId,
-							[...previousGroup].map(([personnelId, from]) => ({
-								personnelId,
-								fromGroupId: target.id,
-								toGroupId: from
-							})),
-							isCurrent
-						);
-			if (result.interrupted) toastStore.warning(message, MOVE_UNDO_MS, undo, result.interrupted.message);
-			else if (undo) toastStore.success(message, MOVE_UNDO_MS, undo);
-			else toastStore.success(message);
+			const skipped = selectedCount - result.movedIds.length;
+			const message = `Moved ${count(result.movedIds.length)} to ${target.path}${skippedNote(skipped)}`;
+			if (changed.size === 0) toastStore.success(message);
+			else
+				toastStore.success(
+					message,
+					MOVE_UNDO_MS,
+					undoMoveAction(
+						orgId,
+						[...previousGroup].map(([personnelId, from]) => ({
+							personnelId,
+							fromGroupId: target.id,
+							toGroupId: from
+						})),
+						isCurrent
+					)
+				);
 		} catch (caught) {
 			if (isCurrent()) toastStore.error(caught instanceof Error ? caught.message : 'Unable to move People.');
 		} finally {
@@ -137,7 +134,7 @@
 				if (!isCurrent()) return;
 				void (async () => {
 					try {
-						const { restoredIds, changedIds, interrupted } = await settleOnlyWithinOrganizationLifetime(
+						const { restoredIds, changedIds } = await settleOnlyWithinOrganizationLifetime(
 							undoGroupMoves(orgId, moves),
 							isCurrent
 						);
@@ -155,16 +152,11 @@
 							})
 						);
 						const left = changedIds.length;
-						const note = [
-							left && `${count(left)} changed since and ${left === 1 ? 'was' : 'were'} left where they are`,
-							interrupted && `${count(interrupted.notDoneIds.length)} could not be moved back: ${interrupted.message}`
-						]
-							.filter(Boolean)
-							.join('. ');
-						if (interrupted) toastStore.warning(`Moved ${count(restored.size)} back`, undefined, undefined, note);
-						else if (restored.size)
-							toastStore.success(`Moved ${count(restored.size)} back`, undefined, undefined, note || undefined);
-						else toastStore.warning('Nothing was moved back', undefined, undefined, note || undefined);
+						const note = left
+							? `${count(left)} changed since and ${left === 1 ? 'was' : 'were'} left where they are`
+							: undefined;
+						if (restored.size) toastStore.success(`Moved ${count(restored.size)} back`, undefined, undefined, note);
+						else toastStore.warning('Nothing was moved back', undefined, undefined, note);
 					} catch (caught) {
 						if (isCurrent())
 							toastStore.error(
@@ -228,6 +220,12 @@
 		const orgId = ctx.orgId;
 		const ids = archivable.map((person) => person.id);
 		const skipped = people.length - ids.length;
+		if (ids.length > PERSONNEL_ARCHIVE_BATCH_LIMIT) {
+			toastStore.error(
+				`Archive at most ${PERSONNEL_ARCHIVE_BATCH_LIMIT} people at a time. Select fewer and try again.`
+			);
+			return;
+		}
 		const inLifetime = stillInOrganizationLifetime();
 		const isCurrent = () => inLifetime() && rosterIsCurrent(orgId);
 		busy = true;

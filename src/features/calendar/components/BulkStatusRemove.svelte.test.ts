@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
-import type { ComponentProps } from 'svelte';
+import { tick, type ComponentProps } from 'svelte';
+import { goto } from '$app/navigation';
 import { formatDate } from '$lib/utils/dates';
 import type { Personnel } from '$features/personnel/contracts';
 import type { AvailabilityEntry, StatusType } from '$features/calendar/contracts';
@@ -12,6 +13,12 @@ import type { CalendarRangeRequest } from '$features/calendar/utils/calendarRang
 import { toastStore } from '$lib/stores/toast.svelte';
 import CalendarRangeHost from '../test-support/CalendarRangeHost.svelte';
 import BulkStatusRemove from './BulkStatusRemove.svelte';
+
+const departures = vi.hoisted(() => ({ guards: [] as Array<(navigation: object) => void> }));
+vi.mock('$app/navigation', () => ({
+	beforeNavigate: (guard: (navigation: object) => void) => departures.guards.push(guard),
+	goto: vi.fn()
+}));
 
 vi.mock('$lib/components/ui/date-picker', async () => ({
 	DatePicker: (await import('../test-support/DatePickerInputStub.svelte')).default
@@ -104,7 +111,24 @@ describe('BulkStatusRemove', () => {
 	afterEach(() => {
 		cleanup();
 		vi.restoreAllMocks();
+		departures.guards.length = 0;
 	});
+
+	const dialog = () => screen.queryByRole('alertdialog', { name: 'Discard your picks?' });
+	const keepEditing = () => fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+	const discardAndLeave = () => fireEvent.click(screen.getByRole('button', { name: 'Discard and leave' }));
+	const picked = () =>
+		screen.getByRole('checkbox', { name: 'Select SGT Able, Ann' }).getAttribute('aria-checked') === 'true';
+	const target = new URL('https://app.test/org/bravo/personnel');
+
+	/** Presses a link out of the page and reports whether the page held the user back to ask. */
+	async function tryToLeave() {
+		const cancel = vi.fn();
+		for (const guard of departures.guards) guard({ type: 'link', to: { url: target }, cancel });
+		await Promise.resolve();
+		await tick();
+		return { held: cancel.mock.calls.length > 0 && dialog() !== null };
+	}
 
 	async function confirmRemoval() {
 		await waitFor(() => expect(screen.getByRole('button', { name: 'Confirm Removal' })).toBeTruthy());
@@ -191,5 +215,88 @@ describe('BulkStatusRemove', () => {
 		await waitFor(() => expect(undoAction).toHaveBeenCalledOnce());
 		expect(undoAction).toHaveBeenCalledWith({ restore: entries });
 		expect(success.mock.calls[0].slice(1)).toEqual([10000, undo]);
+	});
+
+	const threeEntries = ['availability-1', 'availability-2', 'availability-3'].map((id) => availabilityEntry({ id }));
+
+	it('lets an untouched form leave, asks once people are picked, and keeps the picks on Keep editing', async () => {
+		renderRemove();
+		expect(await tryToLeave()).toEqual({ held: false });
+
+		await fireEvent.click(screen.getByRole('checkbox', { name: 'Select SGT Able, Ann' }));
+		expect(await tryToLeave()).toEqual({ held: true });
+		await keepEditing();
+		expect(dialog()).toBeNull();
+		expect(goto).not.toHaveBeenCalled();
+		expect(picked()).toBe(true);
+
+		await fireEvent.click(screen.getByRole('checkbox', { name: 'Select SGT Able, Ann' }));
+		expect(await tryToLeave()).toEqual({ held: false });
+	});
+
+	it('goes on to where the user was going on Discard, from the selection and from the review', async () => {
+		renderRemove({ entries: [availabilityEntry()] });
+		await selectPersonAndReview();
+		await screen.findByRole('button', { name: 'Confirm Removal' });
+
+		expect(await tryToLeave()).toEqual({ held: true });
+		await keepEditing();
+		expect(screen.getByRole('button', { name: 'Confirm Removal' })).toBeTruthy();
+
+		expect((await tryToLeave()).held).toBe(true);
+		await discardAndLeave();
+		expect(dialog()).toBeNull();
+		expect(goto).toHaveBeenCalledExactlyOnceWith(target, { replace: false });
+	});
+
+	it('says the removal is still running while it runs, then lets the user leave after a full removal', async () => {
+		const info = vi.spyOn(toastStore, 'info').mockImplementation(() => 'info-toast');
+		vi.spyOn(toastStore, 'success').mockImplementation(() => 'toast-id');
+		let finish!: (outcome: { kind: 'removed'; deleted: number }) => void;
+		const onRemove = vi.fn().mockReturnValue(new Promise((resolve) => (finish = resolve)));
+		let leavingAtCompletion!: Promise<{ held: boolean }>;
+		const completed = new Promise<void>((resolve) => {
+			renderRemove({
+				entries: [availabilityEntry()],
+				onRemove,
+				onComplete: () => {
+					leavingAtCompletion = tryToLeave();
+					resolve();
+				}
+			});
+		});
+		await selectPersonAndReview();
+		await confirmRemoval();
+
+		expect((await tryToLeave()).held).toBe(false);
+		expect(info).toHaveBeenLastCalledWith('Your changes are still saving. Try again when the save finishes.');
+
+		finish({ kind: 'removed', deleted: 1 });
+		await completed;
+		expect(await leavingAtCompletion).toEqual({ held: false });
+		expect(screen.getByRole('button', { name: 'Confirm Removal' })).toBeTruthy();
+		expect(await tryToLeave()).toEqual({ held: false });
+	});
+
+	it('keeps asking after a partial removal, because the entries left are still to be removed', async () => {
+		vi.spyOn(toastStore, 'error').mockImplementation(() => 'toast-id');
+		vi.spyOn(toastStore, 'success').mockImplementation(() => 'toast-id');
+		const onRemove = vi
+			.fn()
+			.mockResolvedValueOnce({ kind: 'partial', deleted: 2, completedIds: ['availability-1', 'availability-2'] })
+			.mockResolvedValueOnce({ kind: 'removed', deleted: 1 });
+		renderRemove({ entries: threeEntries, onRemove });
+		await selectPersonAndReview();
+		await confirmRemoval();
+		await vi.waitUntil(() => onRemove.mock.calls.length === 1);
+		await vi.waitUntil(() => !(screen.getByRole('button', { name: 'Confirm Removal' }) as HTMLButtonElement).disabled);
+
+		expect((await tryToLeave()).held).toBe(true);
+		await keepEditing();
+		expect(screen.getByRole('button', { name: 'Confirm Removal' })).toBeTruthy();
+
+		await confirmRemoval();
+		await vi.waitUntil(() => onRemove.mock.calls.length === 2);
+		expect(await tryToLeave()).toEqual({ held: false });
 	});
 });

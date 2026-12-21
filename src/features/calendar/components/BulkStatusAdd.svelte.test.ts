@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-import type { ComponentProps } from 'svelte';
+import { tick, type ComponentProps } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
+import { goto } from '$app/navigation';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import type { CalendarRangeData } from '$features/calendar/calendar.types';
 import type { Personnel } from '$features/personnel/contracts';
@@ -140,18 +141,22 @@ afterEach(() => {
 	departures.guards.length = 0;
 });
 
-/** Presses a link out of the page and reports whether the page held the user back, and with which message. */
+const dialog = () => screen.queryByRole('alertdialog', { name: 'Discard your picks?' });
+const SAVING = 'Your changes are still saving. Try again when the save finishes.';
+
+/** Presses a link out of the page and reports whether the page held the user back to ask. */
 async function tryToLeave() {
-	const info = vi.spyOn(toastStore, 'info').mockImplementation(() => 'info-toast');
 	const cancel = vi.fn();
 	const to = { url: new URL('https://app.test/org/bravo/personnel') };
 	for (const guard of departures.guards) guard({ type: 'link', to, cancel });
 	await Promise.resolve();
-	return { held: cancel.mock.calls.length > 0, message: info.mock.calls.at(-1)?.[0] };
+	await tick();
+	return { held: cancel.mock.calls.length > 0 && dialog() !== null };
 }
+const keepEditing = () => fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+const discardAndLeave = () => fireEvent.click(screen.getByRole('button', { name: 'Discard and leave' }));
 const readyToAdd = () => vi.waitUntil(() => !addButton().disabled);
-const HELD = 'Save or cancel your changes before leaving.';
-const SAVING = 'Your changes are still saving. Try again when the save finishes.';
+const picked = (name: string) => checkbox(name).getAttribute('aria-checked') === 'true';
 
 it('locks the draft and roster while saving, then retries only the failed Person with the same criteria', async () => {
 	vi.spyOn(toastStore, 'error').mockImplementation(() => 'error-toast');
@@ -276,32 +281,73 @@ it('offers Undo for exactly the entries the add saved, held for ten seconds', as
 	expect(success.mock.calls[0].slice(1)).toEqual([10000, undo]);
 });
 
-it('lets an untouched form leave, and holds back picked people, a note, other dates or another status', async () => {
+it('lets an untouched form leave, and asks about picked people, a note, other dates or another status', async () => {
 	renderAdd();
-	expect((await tryToLeave()).held).toBe(false);
+	expect(await tryToLeave()).toEqual({ held: false });
 
 	await fireEvent.click(checkbox('Select SPC Able, Pat'));
-	expect(await tryToLeave()).toEqual({ held: true, message: HELD });
+	expect(await tryToLeave()).toEqual({ held: true });
+	await keepEditing();
 	await fireEvent.click(checkbox('Select SPC Able, Pat'));
-	expect((await tryToLeave()).held).toBe(false);
+	expect(await tryToLeave()).toEqual({ held: false });
 
 	await fireEvent.input(screen.getByLabelText('Note'), { target: { value: 'JRTC rotation' } });
 	expect((await tryToLeave()).held).toBe(true);
+	await keepEditing();
 	await fireEvent.input(screen.getByLabelText('Note'), { target: { value: '' } });
 
 	await setDates(START, END);
 	expect((await tryToLeave()).held).toBe(true);
 });
 
+it('does not count a status chip that matches the status already shown as a change', async () => {
+	renderAdd();
+	await fireEvent.click(chip('Leave'));
+	expect(await tryToLeave()).toEqual({ held: false });
+
+	await fireEvent.click(chip('Training'));
+	expect((await tryToLeave()).held).toBe(true);
+	await keepEditing();
+	await fireEvent.click(chip('Leave'));
+	expect(await tryToLeave()).toEqual({ held: false });
+});
+
+it('keeps every pick, the note, the status and the dates on Keep editing, and goes on to the target on Discard', async () => {
+	renderAdd();
+	await fireEvent.click(chip('Training'));
+	await setDates(START, END);
+	await fireEvent.input(screen.getByLabelText('Note'), { target: { value: 'JRTC rotation' } });
+	await fireEvent.click(checkbox('Select SPC Able, Pat'));
+	await fireEvent.click(checkbox('Select SPC Cole, Pat'));
+
+	expect((await tryToLeave()).held).toBe(true);
+	await keepEditing();
+	expect(dialog()).toBeNull();
+	expect(goto).not.toHaveBeenCalled();
+	expect(picked('Select SPC Able, Pat') && picked('Select SPC Cole, Pat') && !picked('Select SPC Baker, Pat')).toBe(
+		true
+	);
+	expect((screen.getByLabelText('Note') as HTMLInputElement).value).toBe('JRTC rotation');
+	expect(chip('Training').getAttribute('aria-checked')).toBe('true');
+	expect((screen.getByLabelText('Start date') as HTMLInputElement).value).toBe(START);
+	expect((screen.getByLabelText('End date') as HTMLInputElement).value).toBe(END);
+
+	expect((await tryToLeave()).held).toBe(true);
+	await discardAndLeave();
+	expect(dialog()).toBeNull();
+	expect(goto).toHaveBeenCalledExactlyOnceWith(new URL('https://app.test/org/bravo/personnel'), { replace: false });
+});
+
 it('lets a form that opened filled in from a tasking leave until the user changes it', async () => {
 	renderAdd({ prefill: { taskingId: 'tasking-1', personnelIds: [able.id], startDate: START, endDate: END } });
-	expect((await tryToLeave()).held).toBe(false);
+	expect(await tryToLeave()).toEqual({ held: false });
 
 	await fireEvent.click(checkbox('Select SPC Baker, Pat'));
 	expect((await tryToLeave()).held).toBe(true);
 });
 
 it('says the save is still running while it runs, then lets the user leave after a full save', async () => {
+	const info = vi.spyOn(toastStore, 'info').mockImplementation(() => 'info-toast');
 	vi.spyOn(toastStore, 'success').mockImplementation(() => 'success-toast');
 	let finish!: (inserted: AvailabilityEntry[]) => void;
 	const onApply = vi.fn<Apply>().mockReturnValue(new Promise((resolve) => (finish = resolve)));
@@ -321,17 +367,23 @@ it('says the save is still running while it runs, then lets the user leave after
 	await readyToAdd();
 	await fireEvent.click(addButton());
 
-	expect(await tryToLeave()).toEqual({ held: true, message: SAVING });
+	expect((await tryToLeave()).held).toBe(false);
+	expect(info).toHaveBeenLastCalledWith(SAVING);
 
 	finish(savedFor(able, baker));
 	await completed;
-	expect((await leavingAtCompletion).held).toBe(false);
-	expect((await tryToLeave()).held).toBe(false);
+	expect(await leavingAtCompletion).toEqual({ held: false });
+	expect(await tryToLeave()).toEqual({ held: false });
 });
 
-it('lets the user leave after a save that keeps some people selected, but not after a failed one', async () => {
+it('asks about the people a save left selected for a retry, and lets the user leave once they are saved', async () => {
 	vi.spyOn(toastStore, 'error').mockImplementation(() => 'error-toast');
-	const onApply = vi.fn<Apply>().mockResolvedValueOnce([]).mockResolvedValueOnce(savedFor(able));
+	vi.spyOn(toastStore, 'success').mockImplementation(() => 'success-toast');
+	const onApply = vi
+		.fn<Apply>()
+		.mockResolvedValueOnce([])
+		.mockResolvedValueOnce(savedFor(able))
+		.mockResolvedValueOnce(savedFor(baker));
 	renderAdd({ onApply });
 	await setDates(START, END);
 	await fireEvent.click(screen.getByRole('button', { name: 'Select available' }));
@@ -340,12 +392,17 @@ it('lets the user leave after a save that keeps some people selected, but not af
 	await fireEvent.click(addButton());
 	await readyToAdd();
 	expect((await tryToLeave()).held).toBe(true);
+	await keepEditing();
 
 	await fireEvent.click(addButton());
 	await readyToAdd();
 	expect(addCount()).toBe(1);
-	expect((await tryToLeave()).held).toBe(false);
-
-	await fireEvent.click(checkbox('Select SPC Able, Pat'));
+	expect(picked('Select SPC Baker, Pat')).toBe(true);
 	expect((await tryToLeave()).held).toBe(true);
+	await keepEditing();
+	expect(picked('Select SPC Baker, Pat')).toBe(true);
+
+	await fireEvent.click(addButton());
+	await vi.waitUntil(() => addCount() === 0);
+	expect(await tryToLeave()).toEqual({ held: false });
 });

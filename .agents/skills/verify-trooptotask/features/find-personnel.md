@@ -427,11 +427,14 @@ scoped actors retain their baseline grants.
       button leaves, and the same holds in A-Z and Group view, collapsed Groups and other pages included. A search or filter
       narrows what `Select all` counts. `Archive…` then asks `Archive 504 personnel? …`. Every bulk action is one request
       (`group-membership`, `leader-notes/batch`, `follow-ups/batch`, `archive-batch`, `field-batch`) and the server accepts up
-      to 1000 People. The database calls split a long id list into pieces of 100 because a list of about 250 ids is too long
-      for the address (`URI too long`). Moving 504 to Bravo sends one `group-membership` request and its Undo one
+      to 1000 People. A move and a field change are each one database statement (`move_personnel_to_groups`,
+      `set_personnel_field`) with the ids in the request body, so they save for everyone or for no one, however many People.
+      Moving 504 to Bravo sends one `group-membership` request and its Undo one
       `group-membership/undo`. Archiving 504 and choosing `Undo` sends one `archive-batch` and one `archive-batch/undo`.
-      Over 1000 the action fails before anything is written. If the server fails part way the toast says the result could not
-      be confirmed, and repeating the action is safe. In the phone bar `Clear selection` comes before the action buttons in Tab
+      Over 1000 the action fails before anything is written. If a move's reply never arrives the page refreshes the roster
+      and the toast says `We couldn't confirm the move`; repeating it counts only People who were not already moved, and
+      Undo covers exactly those. A field change whose reply is lost says `N could not be confirmed`, never a count of saved
+      and unsaved People. In the phone bar `Clear selection` comes before the action buttons in Tab
       order, and in the wide bar it comes after them (only one `Clear selection` shows at a time).
     - Search: with five selected, search `Baker`: the bar reads `5 selected · 4 hidden by search`, and `Archive…` asks
       `Archive 5 personnel? …` with `This includes 4 people your search hides.` Actions apply to every selected Person.

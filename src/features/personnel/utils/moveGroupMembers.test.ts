@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { moveGroupMembers, undoGroupMoves } from './moveGroupMembers';
+import { GroupChangeUnconfirmedError, moveGroupMembers, undoGroupMoves } from './moveGroupMembers';
 
 describe('moveGroupMembers', () => {
 	afterEach(() => vi.unstubAllGlobals());
@@ -30,7 +30,15 @@ describe('moveGroupMembers', () => {
 			'fetch',
 			vi.fn(async () => Response.json({ message: 'Not allowed' }, { status: 403 }))
 		);
-		await expect(moveGroupMembers('org-1', ['a'], null)).rejects.toThrow('Not allowed');
+		const refused = await moveGroupMembers('org-1', ['a'], null).catch((error: unknown) => error);
+		expect(refused).toEqual(new Error('Not allowed'));
+		expect(refused).not.toBeInstanceOf(GroupChangeUnconfirmedError);
+
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => Response.json({ message: 'Database failure' }, { status: 500 }))
+		);
+		await expect(moveGroupMembers('org-1', ['a'], null)).rejects.toBeInstanceOf(GroupChangeUnconfirmedError);
 
 		for (const reply of [
 			() => Promise.reject(new TypeError('fetch failed')),

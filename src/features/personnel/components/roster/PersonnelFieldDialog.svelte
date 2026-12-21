@@ -72,6 +72,9 @@
 	const outcomes = $derived<ReadonlyMap<string, PersonOutcome>>(outcome ? personOutcomes(outcome) : new Map());
 	const updatedCount = $derived(outcome?.answered.updatedIds.length ?? 0);
 	const unconfirmed = $derived(outcome?.interrupted?.outcome === 'unconfirmed');
+	// A request with no reply may or may not have saved, so the page never counts its people as saved or not.
+	const unconfirmedCount = $derived(unconfirmed ? (outcome?.interrupted?.failedIds.length ?? 0) : 0);
+	const unsentCount = $derived(unconfirmed ? (outcome?.interrupted?.unsentIds.length ?? 0) : 0);
 	const dirty = $derived(
 		step !== 'result' && (field !== 'rank' || Object.values(values).some((typed) => typed !== ''))
 	);
@@ -181,7 +184,14 @@
 					{/if}
 				{:else if outcome}
 					<p class="text-sm" role="status">
-						<strong class="font-semibold">{count(updatedCount)}</strong> updated. {count(sent.length - updatedCount)} not.
+						{#if unconfirmed}
+							{#if updatedCount > 0}<strong class="font-semibold">{count(updatedCount)}</strong> updated.{/if}
+							<strong class="font-semibold">{count(unconfirmedCount)}</strong>
+							could not be confirmed.
+							{#if unsentCount > 0}{count(unsentCount)} not sent.{/if}
+						{:else}
+							<strong class="font-semibold">{count(updatedCount)}</strong> updated. {count(sent.length - updatedCount)} not.
+						{/if}
 					</p>
 					{#if unconfirmed}
 						<Alert.Root>

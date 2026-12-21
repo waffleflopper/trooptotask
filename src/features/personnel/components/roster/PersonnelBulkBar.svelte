@@ -23,7 +23,12 @@
 	import { downloadRosterExport, rosterExportFilename, rosterExportRows } from '../../rosterExport';
 	import { personnelStore } from '../../stores/personnel.svelte';
 	import { ARCHIVE_UNDO_MS, archiveUndoAction } from '../../utils/archiveUndo';
-	import { moveGroupMembers, undoGroupMoves, type GroupMoveUndo } from '../../utils/moveGroupMembers';
+	import {
+		GroupChangeUnconfirmedError,
+		moveGroupMembers,
+		undoGroupMoves,
+		type GroupMoveUndo
+	} from '../../utils/moveGroupMembers';
 	import { saveRosterField } from '../../rosterFieldSave';
 	import { buildGroupTree } from '../../groupTree';
 
@@ -103,8 +108,13 @@
 				(person) => shownGroup.has(person.id),
 				(person) => ({ ...person, groupId: target.id, groupName: target.id ? target.name : '' })
 			);
-			const skipped = selectedCount - result.movedIds.length;
-			const message = `Moved ${count(result.movedIds.length)} to ${target.path}${skippedNote(skipped)}`;
+			// The message counts the people this request moved, the same people Undo puts back.
+			const alreadyThere = result.movedIds.length - changed.size;
+			const notes = `${alreadyThere > 0 && changed.size > 0 ? ` · ${alreadyThere} already there` : ''}${skippedNote(selectedCount - result.movedIds.length)}`;
+			const message =
+				changed.size === 0 && alreadyThere > 0
+					? `${count(alreadyThere)} already in ${target.path}${notes}`
+					: `Moved ${count(changed.size)} to ${target.path}${notes}`;
 			if (changed.size === 0) toastStore.success(message);
 			else
 				toastStore.success(
@@ -121,10 +131,48 @@
 					)
 				);
 		} catch (caught) {
-			if (isCurrent()) toastStore.error(caught instanceof Error ? caught.message : 'Unable to move People.');
+			if (isCurrent()) await reportGroupChangeFailure(caught, isCurrent, 'move');
 		} finally {
 			if (isCurrent()) busy = false;
 		}
+	}
+
+	/**
+	 * A Group change whose reply never came may have saved. Read the roster back so the page shows who is where,
+	 * and a repeat counts only the people it changes. A refusal says why and changes nothing.
+	 */
+	async function reportGroupChangeFailure(
+		caught: unknown,
+		isCurrent: () => boolean,
+		change: 'move' | 'undo'
+	): Promise<void> {
+		const message = caught instanceof Error ? caught.message : undefined;
+		const refused = () =>
+			change === 'move'
+				? toastStore.error(message ?? 'Unable to move People.')
+				: toastStore.error(
+						'Undo did not go through',
+						undefined,
+						undefined,
+						message ?? 'Nothing changed. Try again in a moment.'
+					);
+		if (!(caught instanceof GroupChangeUnconfirmedError)) return void refused();
+		let refreshed = true;
+		try {
+			await invalidate('app:personnel-data');
+		} catch {
+			refreshed = false;
+		}
+		if (!isCurrent()) return;
+		if (!refreshed) return void toastStore.error(caught.message);
+		toastStore.error(
+			change === 'move' ? "We couldn't confirm the move" : "We couldn't confirm the Undo",
+			undefined,
+			undefined,
+			change === 'move'
+				? 'The roster now shows who is in each Group. Select anyone who still needs to move and try again.'
+				: 'The roster now shows who is in each Group.'
+		);
 	}
 
 	function undoMoveAction(orgId: string, moves: GroupMoveUndo[], isCurrent: () => boolean): ToastAction {
@@ -158,13 +206,7 @@
 						if (restored.size) toastStore.success(`Moved ${count(restored.size)} back`, undefined, undefined, note);
 						else toastStore.warning('Nothing was moved back', undefined, undefined, note);
 					} catch (caught) {
-						if (isCurrent())
-							toastStore.error(
-								'Undo did not go through',
-								undefined,
-								undefined,
-								caught instanceof Error ? caught.message : 'Nothing changed. Try again in a moment.'
-							);
+						if (isCurrent()) await reportGroupChangeFailure(caught, isCurrent, 'undo');
 					}
 				})();
 			}

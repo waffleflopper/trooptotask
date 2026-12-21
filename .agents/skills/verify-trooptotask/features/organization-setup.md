@@ -326,9 +326,9 @@ first; a failed read shows `The invitation form could not be loaded` with Retry.
 
 Only the owner sees any of this. An existing unit's owner gets a one-time invitation on the Dashboard: eyebrow
 `For the owner · Unit setup`, title `Finish setting up <Organization>`, a `N of 12 already done` line with one
-row per Done step, `Start setup` and `Not now`, and no close button. A feature turned off counts as handled: the line
+row per Done step, `Start setup`, `Remind me tomorrow` and `Never ask again`, and no close button. A feature turned off counts as handled: the line
 reads `N of 12 already done or turned off`, and its row has a muted dash and `Off` in place of the check and group.
-`Not now` swaps in `Remind me tomorrow` and `Never ask again`. Escape or a click outside counts as `Remind me tomorrow`.
+All three buttons show at once. Escape or a click outside counts as `Remind me tomorrow`.
 After `Remind me tomorrow` or `Finish later`, a quiet `Resume setup` button sits left of `Feedback` in the top
 bar. On a phone it is a `Resume setup` row in More, and progress opens inline under it. Progress loads when opened: `R of 12 reviewed`, a bar, the unanswered steps
 in rail order with their group, `Continue with <first unanswered step>` (or `Review and finish` when none is left) and
@@ -347,7 +347,7 @@ Writes go to `POST /org/<seg>/api/organization/setup/prompt` with `{ key, choice
    `/org/<seg>/setup`. Press Escape: expect exactly one POST `{"key":"setup","choice":"tomorrow"}` answering 200, the
    dialog closed and `Resume setup` in the top bar. A reload shows no invitation and keeps `Resume setup`. A click on
    the dimmed page outside the dialog behaves the same.
-3. Remind me tomorrow: on a fresh visit with the invitation open, `Not now`, then `Remind me tomorrow`. Expect one POST
+3. Remind me tomorrow: on a fresh visit with the invitation open, `Remind me tomorrow`. Expect one POST
    with `{"key":"setup","choice":"tomorrow"}` answering 200 with `prompts.setup.snoozedUntil` set to the browser's
    tomorrow (`() => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toLocaleDateString('en-CA'); }`), the
    dialog closed, `Resume setup` in the top bar and no second dialog after the reload that follows. A full reload shows
@@ -370,7 +370,7 @@ Writes go to `POST /org/<seg>/api/organization/setup/prompt` with `{ key, choice
    hidden until the next Kiritimati day.
 6. Finish later: open `/setup/groups` and choose `Finish later` in the rail. Expect the Dashboard, a POST
    `{"key":"setup","choice":"tomorrow"}` before the navigation, no invitation and `Resume setup` present.
-7. Never ask again: from the invitation (`Not now`, `Never ask again`) or the popover's `Never ask again`. Expect a POST
+7. Never ask again: from the invitation (`Never ask again`) or the popover's `Never ask again`. Expect a POST
    `{"key":"setup","choice":"never"}`, the dialog or popover closed, `Resume setup` gone, and after a reload neither
    returns. Settings › General still shows `Open setup`. `Finish later` from `/setup/groups` then sends no prompt POST
    and the Dashboard shows no `Resume setup`.
@@ -378,7 +378,7 @@ Writes go to `POST /org/<seg>/api/organization/setup/prompt` with `{ key, choice
    invitation, no `Resume setup` and no request to either setup endpoint. A direct GET to the progress endpoint and a
    direct prompt POST each answer 403 for both.
 9. Failed choice: on a fresh visit with the invitation open, `$V fault arm org-setup-prompt`, then press Escape, or
-   choose `Not now` and `Remind me tomorrow`. Expect the POST to answer 500, the dialog still open with a destructive
+   choose `Remind me tomorrow`. Expect the POST to answer 500, the dialog still open with a destructive
    alert reading `Internal server error`, the buttons enabled again and no `Resume setup`. `$V fault state` shows one
    match; `$V fault restore`, choose again and the dialog closes. The same fault on the popover's `Never ask again`
    keeps the popover open with the alert.

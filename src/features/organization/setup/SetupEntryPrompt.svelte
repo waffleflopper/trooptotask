@@ -27,7 +27,6 @@
 	type Visit = { phase: 'waiting' } | { phase: 'open'; prompt: Prompt } | { phase: 'closed' };
 
 	let visit = $state<Visit>({ phase: 'waiting' });
-	let deferring = $state(false);
 	let pending = $state(false);
 	let error = $state<string | null>(null);
 	let choice = 0;
@@ -169,22 +168,18 @@
 				</AppDialog.Body>
 				<AppDialog.Footer class="sm:items-center sm:justify-start">
 					<Button size="lg" href={`/org/${orgUrlSegment}/setup`} disabled={pending} onclick={close}>Start setup</Button>
-					{#if deferring}
-						<Button variant="outline" size="lg" disabled={pending} onclick={() => choose(prompt, 'tomorrow')}>
-							Remind me tomorrow
-						</Button>
-						<Button
-							variant="ghost"
-							size="lg"
-							class="sm:ml-auto"
-							disabled={pending}
-							onclick={() => choose(prompt, 'never')}
-						>
-							Never ask again
-						</Button>
-					{:else}
-						<Button variant="outline" size="lg" disabled={pending} onclick={() => (deferring = true)}>Not now</Button>
-					{/if}
+					<Button variant="outline" size="lg" disabled={pending} onclick={() => choose(prompt, 'tomorrow')}>
+						Remind me tomorrow
+					</Button>
+					<Button
+						variant="ghost"
+						size="lg"
+						class="sm:ml-auto"
+						disabled={pending}
+						onclick={() => choose(prompt, 'never')}
+					>
+						Never ask again
+					</Button>
 				</AppDialog.Footer>
 			{:else}
 				<AppDialog.Header eyebrow="New feature · For the owner">

@@ -383,7 +383,9 @@ Suspenses` with a suspense due in the month (the Events lane and the header diam
     Scroll up by hand, press `Next week`, then `Today`: the card is under the header again. Scroll by hand, wait three
     seconds and require `scrollY` unchanged. Leave the Calendar through an available link, such as `Personnel` in the bottom bar, press browser Back: `scrollY`
     is what it was, also when it was 0. Press `Personnel`, then `Training`, Back, then the `Calendar` link: today's card
-    is in view.
+    is in view. From `scrollY` 0 open `Add status` for the first day, close it with Back, press Forward (the editor does
+    not reopen), press `Personnel` and then Back: `scrollY` is 0, because the entry the editor made is a history entry
+    like any other, and a later `Calendar` link shows today's card again.
     At 768x1024 press `Next week`: the list starts at its top (`scrollTop` 0), as it does for `Previous week`; `Today`
     brings the card back.
     At 1280x800 and 1024x768 the list scrolls inside its box: require the card inside the box with `scrollTop` moved.

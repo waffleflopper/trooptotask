@@ -366,7 +366,10 @@ Restore every control before reload or cleanup. Restore original preferences wit
 21. **Back and titles.** At 390x844x3 `mobile,touch` as `orgOwner` and again at 360x780x3, walk every Organization
     screen. Each shows one 56 px header with its own title and, below an area root, `Back to <parent>`. Open an Event,
     a Tasking, a duty roster, a Person and a Person's Critical Tasks: the header names the record once it has loaded.
-    Choose back and require the parent. A long title truncates and the header never scrolls sideways.
+    Choose back and require the parent. A long title truncates and the header never scrolls sideways. At 360 wide,
+    open a Person, set `[data-phone-title]` to `Rodriguez-Hernandez, Maximilian` with `evaluate_script` and require the
+    title to show whole beside only the arrow: the link keeps its `Back to <parent>` name and the header stays 44 px.
+    A short title keeps the parent's name beside the arrow.
 22. **Tablet rail.** As `manager` at 820x1180x2 and 1024x768x2 `mobile,touch`, record `document.cookie`, require the
     icon rail (`[data-slot=sidebar-container]`, 66 px with its padding) on the first paint after a reload and the content
     at least 730 px wide at 820. Toggle Sidebar, the rail edge and Control+B each open and close it. Leave it open,

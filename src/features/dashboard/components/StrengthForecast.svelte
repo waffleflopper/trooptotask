@@ -23,7 +23,10 @@
 	const BAR_HEIGHT = 131;
 
 	const headline = $derived(formatForecastHeadline(band.headline, today));
-	const labels = $derived(band.forecast.map((column) => forecastDayLabel(column.date)));
+	// Under 640px, all 14 days fit without sliding from 20rem up while every count has at most three digits. From 1,000 the chart keeps
+	// its full width and slides sideways, so every count stays exact.
+	const fits = $derived(band.forecast.every((column) => column.available < 1000));
+	const labels = $derived(band.forecast.map((column) => forecastDayLabel(column.date).replace(' ', '\n')));
 	const flaggedRuns = $derived.by(() => {
 		const runs: { start: number; span: number }[] = [];
 		band.forecast.forEach((column, index) => {
@@ -50,14 +53,17 @@
 	const floorOffset = $derived(Math.round(BAR_HEIGHT * (1 - Math.min(band.floorPercent, 100) / 100)));
 
 	let scroller = $state<HTMLDivElement>();
+	let chart = $state<HTMLDivElement>();
 	let moreDays = $state(false);
 	function measure() {
 		if (scroller) moreDays = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1;
 	}
 	$effect(() => {
-		if (!scroller) return;
+		if (!scroller || !chart) return;
+		// The chart changes width on its own when a count crosses 1,000.
 		const observer = new ResizeObserver(measure);
 		observer.observe(scroller);
+		observer.observe(chart);
 		return () => observer.disconnect();
 	});
 </script>
@@ -70,9 +76,13 @@
 
 	<div class="relative">
 		<div bind:this={scroller} class="overflow-x-auto" onscroll={measure}>
-			<div class="grid min-w-120 gap-2">
+			<div
+				bind:this={chart}
+				class="group/forecast grid min-w-120 gap-2 [--forecast-gap:calc(var(--spacing)*1.5)] max-sm:data-fit:min-w-80 max-sm:data-fit:[--forecast-gap:calc(var(--spacing)*0.5)]"
+				data-fit={fits || undefined}
+			>
 				<div
-					class="grid grid-cols-14 grid-rows-(--forecast-rows) gap-x-1.5"
+					class="grid grid-cols-14 grid-rows-(--forecast-rows) gap-x-(--forecast-gap)"
 					style:--forecast-rows="auto {BAR_HEIGHT}px auto"
 				>
 					{#each flaggedRuns as run (run.start)}
@@ -95,7 +105,7 @@
 							role="img"
 							aria-label={describeDay(column)}
 							class={[
-								'relative col-(--column) row-start-1 pt-2 pb-1.5 text-center font-heading text-xl leading-5',
+								'relative col-(--column) row-start-1 pt-2 pb-1.5 text-center font-heading text-xl leading-5 group-data-fit/forecast:max-sm:text-sm',
 								tone === 'flagged' && 'font-extrabold text-accent-text',
 								tone === 'today' && 'font-extrabold text-foreground',
 								tone === 'duty' && 'font-bold text-secondary-foreground',
@@ -106,7 +116,7 @@
 							<span aria-hidden="true">{column.available}</span>
 						</span>
 						<span
-							class="relative col-(--column) row-start-2 mx-1.5 flex flex-col gap-px"
+							class="relative col-(--column) row-start-2 mx-1.5 flex flex-col gap-px group-data-fit/forecast:max-sm:mx-0.5"
 							style:--column={index + 1}
 							aria-hidden="true"
 						>
@@ -133,7 +143,7 @@
 						</span>
 						<span
 							class={[
-								'relative col-(--column) row-start-3 pt-2 pb-1 text-center font-mono text-xs leading-3.5',
+								'relative col-(--column) row-start-3 pt-2 pb-1 text-center font-mono text-xs leading-3.5 group-data-fit/forecast:max-sm:whitespace-pre-line',
 								tone === 'flagged'
 									? 'font-semibold text-accent-text'
 									: tone === 'today'

@@ -247,7 +247,7 @@ describe('TrainingTypesPage', () => {
 			field('Name').focus();
 			await fireEvent.pointerDown(onlySome);
 			await fireEvent.blur(field('Name'));
-			expect(screen.getByText('Give the type a name.')).toBeTruthy();
+			expect(screen.getByText('Give it a name.')).toBeTruthy();
 
 			await fireEvent.pointerUp(onlySome);
 			await fireEvent.click(onlySome);
@@ -262,7 +262,7 @@ describe('TrainingTypesPage', () => {
 			field('Name').focus();
 			await fireEvent.blur(field('Name'));
 
-			expect(await screen.findByText('Give the type a name.')).toBeTruthy();
+			expect(await screen.findByText('Give it a name.')).toBeTruthy();
 		});
 
 		it('puts a new type after the last saved position, not after the type count', async () => {

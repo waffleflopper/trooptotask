@@ -144,8 +144,8 @@ export function validateTrainingTypeDraft(
 	draft: TrainingTypeDraft
 ): Partial<Record<'name' | 'months' | 'firstWarningDays' | 'finalWarningDays', string>> {
 	const errors: ReturnType<typeof validateTrainingTypeDraft> = {};
-	if (!draft.name.trim()) errors.name = 'Give the type a name.';
-	else if (draft.name.length > 100) errors.name = 'Keep the name to 100 characters.';
+	if (!draft.name.trim()) errors.name = 'Give it a name.';
+	else if (draft.name.length > 100) errors.name = 'Name is too long.';
 	const renewal = draft.renewal;
 	if (renewal.kind === 'months') {
 		if (!Number.isInteger(renewal.months) || renewal.months < 1 || renewal.months > 120) {

@@ -284,7 +284,14 @@ describe('Training type drafts', () => {
 
 describe('Training type draft validation', () => {
 	it.each(['', '  '])('requires a name for %j', (name) => {
-		expect(validateTrainingTypeDraft({ ...newTrainingTypeDraft(), name })).toEqual({ name: 'Give the type a name.' });
+		expect(validateTrainingTypeDraft({ ...newTrainingTypeDraft(), name })).toEqual({ name: 'Give it a name.' });
+	});
+
+	it('accepts a name of 100 characters and rejects one of 101', () => {
+		expect(validateTrainingTypeDraft({ ...newTrainingTypeDraft(), name: 'a'.repeat(100) })).toEqual({});
+		expect(validateTrainingTypeDraft({ ...newTrainingTypeDraft(), name: 'a'.repeat(101) })).toEqual({
+			name: 'Name is too long.'
+		});
 	});
 
 	it.each([0, 121, 1.5, NaN, Infinity])('rejects the month interval %s', (months) => {

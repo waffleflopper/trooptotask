@@ -24,11 +24,9 @@ export function revealAgendaDay(scroller: HTMLElement, card: HTMLElement): boole
 	return true;
 }
 
-const BACK_WINDOW_MS = 5000;
-let lastPopstate = Number.NEGATIVE_INFINITY;
-if (typeof addEventListener === 'function') addEventListener('popstate', () => (lastPopstate = performance.now()));
-
-/** Whether browser Back or Forward moved the page a moment ago. It has put the scroll where the person left it. */
-export function cameBackByHistory(): boolean {
-	return performance.now() - lastPopstate < BACK_WINDOW_MS;
+/** Where whatever scrolls the agenda is, and the furthest it can go. */
+export function scrollSpot(scroller: HTMLElement): { top: number; max: number } {
+	if (getComputedStyle(scroller).overflowY === 'visible')
+		return { top: scrollY, max: Math.max(0, document.documentElement.scrollHeight - innerHeight) };
+	return { top: scroller.scrollTop, max: scroller.scrollHeight - scroller.clientHeight };
 }

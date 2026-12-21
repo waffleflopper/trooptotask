@@ -18,7 +18,7 @@
 	import AssignmentCodeChip from '../AssignmentCodeChip.svelte';
 	import { CalendarStatusBadge } from '../calendar-status-badge';
 	import AgendaDayCard from './AgendaDayCard.svelte';
-	import { cameBackByHistory, revealAgendaDay } from './revealAgendaDay';
+	import { revealAgendaDay, scrollSpot } from './revealAgendaDay';
 
 	interface Props {
 		days: readonly AgendaDay[];
@@ -32,6 +32,8 @@
 		/** Today was pressed and its card has not been brought into view yet. */
 		todayRequested?: boolean;
 		onTodayShown?: () => void;
+		/** Browser Back or Forward opened the Calendar, which put the scroll where the person left it. */
+		restored?: boolean;
 	}
 
 	let {
@@ -44,23 +46,29 @@
 		onOpenEntry,
 		popoverEntry = null,
 		todayRequested = false,
-		onTodayShown
+		onTodayShown,
+		restored = false
 	}: Props = $props();
 
 	// Today's card is brought into view when the agenda opens or Today is pressed. The page keeps settling for a moment
-	// after that, as fonts and rows arrive above the card, so the card is brought back until the person scrolls or
-	// the moment ends. Nothing here moves the view after that, so a refresh is left alone. Nor is a page that opens
-	// already scrolled, or just after browser Back, which put it where the person left it.
+	// after that, as fonts and rows arrive above the card, so the card is brought back until the person moves the view
+	// or the moment ends. Nothing here moves the view after that, so a refresh is left alone. Nor is a page that opens
+	// already scrolled, or one that browser Back restored.
 	const SETTLE_MS = 2500;
 	let scroller = $state<HTMLElement | null>(null);
 	let list = $state<HTMLElement | null>(null);
 	let settling = false;
 	let settleTimer: ReturnType<typeof setTimeout> | undefined;
+	/** Where this component last put the view. Anywhere else, the person scrolled it, by any means. */
+	let placed = 0;
+	let periodStart = untrack(() => days[0]?.dateKey);
 
 	function reveal() {
 		const card = scroller?.querySelector<HTMLElement>('[data-today]');
-		if (scroller && card) revealAgendaDay(scroller, card);
-		return !!card;
+		if (!scroller || !card) return false;
+		revealAgendaDay(scroller, card);
+		placed = scrollSpot(scroller).top;
+		return true;
 	}
 	function startSettling() {
 		settling = true;
@@ -71,33 +79,42 @@
 		settling = false;
 		clearTimeout(settleTimer);
 	}
+	/** Brings the card back after the layout moved it, unless the view is no longer where this component left it. */
+	function keepCardInView() {
+		if (!settling || !scroller) return;
+		// The browser holds the view inside the page when the content gets shorter, which is not the person's doing.
+		const { top, max } = scrollSpot(scroller);
+		if (Math.abs(top - Math.min(placed, max)) < 1) reveal();
+		else stopSettling();
+	}
 
 	$effect(() => {
 		if (!scroller) return;
 		const watched = scroller;
-		const observer = new ResizeObserver(() => {
-			if (settling) reveal();
-		});
+		const observer = new ResizeObserver(keepCardInView);
 		observer.observe(watched);
 		if (list) observer.observe(list);
 		observer.observe(document.body);
-		const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
-		for (const type of inputs) addEventListener(type, stopSettling, { capture: true, passive: true });
-		const placed = getComputedStyle(watched).overflowY === 'visible' && (scrollY > 0 || cameBackByHistory());
-		if (!placed && untrack(reveal)) startSettling();
+		const placedByPerson = getComputedStyle(watched).overflowY === 'visible' && (scrollY > 0 || restored);
+		if (!placedByPerson && untrack(reveal)) startSettling();
 		return () => {
 			observer.disconnect();
-			for (const type of inputs) removeEventListener(type, stopSettling, { capture: true });
 			clearTimeout(settleTimer);
 		};
 	});
 
-	// Pressing Today asks for the card even when the period has to load first, so the request waits for it.
+	// A different period starts at its top, not at the offset left by the reveal. A refresh of the same period does
+	// not. Pressing Today asks for the card even when the period has to load first, so the request waits for it.
 	$effect(() => {
-		void days;
-		if (!todayRequested) return;
+		const start = days[0]?.dateKey;
+		if (!todayRequested && start === periodStart) return;
 		untrack(() => {
-			if (!reveal()) return;
+			if (start !== periodStart) {
+				periodStart = start;
+				stopSettling();
+				scroller?.scrollTo({ top: 0, behavior: 'instant' });
+			}
+			if (!todayRequested || !reveal()) return;
 			startSettling();
 			onTodayShown?.();
 		});
@@ -105,7 +122,7 @@
 
 	// A link that opens the Calendar scrolls to the top after the page is in place.
 	afterNavigate(({ type }) => {
-		if (settling && type !== 'popstate') reveal();
+		if (type !== 'popstate') keepCardInView();
 	});
 
 	function statusLabel(span: CalendarSpan): string {

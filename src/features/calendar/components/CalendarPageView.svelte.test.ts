@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createClientAccess } from '$lib/access/clientAccess';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { resetHistory } from '$lib/test-support/shallowHistory.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
@@ -17,9 +17,11 @@ import type { Personnel } from '$features/personnel/contracts';
 
 const gotoMock = vi.hoisted(() => vi.fn());
 
+const navigating = vi.hoisted(() => ({ type: null as string | null }));
+
 vi.mock('$app/state', async () => ({
 	page: (await import('$lib/test-support/shallowHistory.svelte')).page,
-	navigating: { type: null }
+	navigating
 }));
 vi.mock('$app/navigation', async (importOriginal) => {
 	const history = await import('$lib/test-support/shallowHistory.svelte');
@@ -309,6 +311,24 @@ describe('CalendarPageView', () => {
 		}
 		const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+		it('never shows the form when Back arrives before it has loaded', async () => {
+			const statusTypes = statusTypesStore as unknown as { items: unknown[] };
+			statusTypes.items = [
+				{ id: 'leave', name: 'Leave', color: '#16a34a', textColor: '#ffffff', shortLabel: null, sortOrder: 0 }
+			];
+			const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
+			const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
+			render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
+
+			ctx.handleCellClick(filterPersonnel[0], new Date(2026, 9, 20));
+			expect(ctx.editorEntryHeld).toBe(true);
+			history.back();
+			await settle();
+
+			expect(screen.queryByRole('dialog', { name: 'Set Personnel Status' })).toBeNull();
+			expect(ctx.editor).toBeNull();
+		});
+
 		it('closes a form with nothing entered', async () => {
 			const ctx = await openEditor();
 
@@ -335,11 +355,50 @@ describe('CalendarPageView', () => {
 	});
 });
 
+describe('Calendar opened from another page', () => {
+	function openAgenda(opened: string | null) {
+		navigating.type = opened;
+		calendarStore.goToDay(new Date());
+		// A phone: the page scrolls and the list does not.
+		const style = document.head.appendChild(document.createElement('style'));
+		style.textContent = '[data-testid=calendar-agenda] { overflow-y: visible; }';
+		onTestFinished(() => style.remove());
+		const scrollTo = vi.fn();
+		vi.stubGlobal('scrollTo', scrollTo);
+		vi.stubGlobal('innerHeight', 844);
+		vi.stubGlobal(
+			'ResizeObserver',
+			class {
+				observe() {}
+				unobserve() {}
+				disconnect() {}
+			}
+		);
+		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+			return { top: this.hasAttribute('data-today') ? 1200 : 0, bottom: 0, height: 0 } as DOMRect;
+		});
+		const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
+		const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
+		ctx.setViewMode('agenda');
+		render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
+		return scrollTo;
+	}
+	afterEach(() => (navigating.type = null));
+
+	it('shows today when a link opened it, even right after a Back from another page', () => {
+		expect(openAgenda('link')).toHaveBeenCalled();
+	});
+
+	it('leaves the page where browser Back put it', () => {
+		expect(openAgenda('popstate')).not.toHaveBeenCalled();
+	});
+});
+
 describe('CalendarAgenda opening on today', () => {
-	const week = (todayIndex: number | null): AgendaDay[] =>
+	const week = (todayIndex: number | null, firstDay = 14): AgendaDay[] =>
 		Array.from({ length: 7 }, (_, index) => ({
-			date: new Date(2026, 11, 14 + index),
-			dateKey: `2026-12-${14 + index}`,
+			date: new Date(2026, 11, firstDay + index),
+			dateKey: `2026-12-${firstDay + index}`,
 			today: index === todayIndex,
 			available: 3,
 			total: 3,
@@ -348,12 +407,8 @@ describe('CalendarAgenda opening on today', () => {
 	let resize: () => void = () => {};
 	let scrollTo: ReturnType<typeof vi.fn>;
 	let style: HTMLStyleElement;
-	let clock = 1_000_000;
 
 	beforeEach(() => {
-		// Each test starts well after the last browser Back, which the agenda remembers for a few seconds.
-		clock += 60_000;
-		vi.spyOn(performance, 'now').mockImplementation(() => clock);
 		scrollTo = vi.fn();
 		vi.stubGlobal('scrollTo', scrollTo);
 		vi.stubGlobal('innerHeight', 844);
@@ -377,8 +432,9 @@ describe('CalendarAgenda opening on today', () => {
 	});
 	afterEach(() => style.remove());
 
-	const open = (props: Partial<{ days: AgendaDay[]; todayRequested: boolean; onTodayShown: () => void }> = {}) =>
-		render(CalendarAgenda, { days: week(6), rosterEmpty: null, onClearFilters: vi.fn(), ...props });
+	const open = (
+		props: Partial<{ days: AgendaDay[]; todayRequested: boolean; onTodayShown: () => void; restored: boolean }> = {}
+	) => render(CalendarAgenda, { days: week(6), rosterEmpty: null, onClearFilters: vi.fn(), ...props });
 
 	it('brings today under the pinned header when it opens below the fold', () => {
 		open();
@@ -392,28 +448,57 @@ describe('CalendarAgenda opening on today', () => {
 		expect(scrollTo).not.toHaveBeenCalled();
 	});
 
-	it('leaves a page alone that opens already scrolled, or just after browser Back', () => {
+	it('leaves a page alone that opens already scrolled, or that browser Back restored', () => {
 		vi.stubGlobal('scrollY', 300);
 		open();
 		cleanup();
 		vi.stubGlobal('scrollY', 0);
-		dispatchEvent(new PopStateEvent('popstate'));
-		open();
+		open({ restored: true });
 
 		expect(scrollTo).not.toHaveBeenCalled();
 	});
 
-	it('brings the card back while the page settles, and stops once the person touches it', async () => {
+	it('brings the card back while the page settles, and stops once anything else has moved the view', () => {
 		open();
 		scrollTo.mockClear();
 
 		resize();
 		expect(scrollTo).toHaveBeenCalledOnce();
 
-		await fireEvent.touchStart(document.body);
+		// A screen reader or a scrollbar moves the view without a wheel, touch or key event.
+		vi.stubGlobal('scrollY', 200);
 		scrollTo.mockClear();
 		resize();
 		expect(scrollTo).not.toHaveBeenCalled();
+	});
+
+	it('keeps settling when the browser only held the view inside a page that got shorter', () => {
+		scrollTo.mockImplementation(({ top }: { top: number }) => vi.stubGlobal('scrollY', top));
+		const height = vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(844 + 900);
+		open();
+		expect(scrollY).toBe(1200 - 56 - 12);
+		scrollTo.mockClear();
+
+		// The page lost 244px of height and the browser pulled the view in to the end.
+		height.mockReturnValue(844 + 900 - 244);
+		vi.stubGlobal('scrollY', 900 - 244);
+		resize();
+
+		expect(scrollTo).toHaveBeenCalledOnce();
+	});
+
+	it('starts a different week at its top, and leaves a refreshed one where it is', async () => {
+		style.textContent = '[data-testid=calendar-agenda] { overflow-y: auto; }';
+		const scrollBox = vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => {});
+		const { rerender } = open();
+		expect(scrollBox).toHaveBeenCalledWith({ top: 1200 - 12, behavior: 'instant' });
+		scrollBox.mockClear();
+
+		await rerender({ days: week(6) });
+		expect(scrollBox).not.toHaveBeenCalled();
+
+		await rerender({ days: week(null, 21) });
+		expect(scrollBox).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: 'instant' });
 	});
 
 	it('brings today into view when Today is pressed, even after the person has scrolled', async () => {

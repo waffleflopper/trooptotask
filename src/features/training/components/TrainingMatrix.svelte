@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
-	import { MediaQuery, SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { evaluateUpcomingLosses, type Band, type GroupTree, type Personnel } from '$features/personnel/contracts';
@@ -289,10 +289,7 @@
 		)
 	);
 
-	// Screens under 640px wide, held either way, get 2.75rem rows for the two-line name. `max-sm:h-11` on the cell is the
-	// same height, and the query is Tailwind's `max-sm`, so the CSS row and the window math flip together.
-	const narrowScreen = new MediaQuery('(width < 40rem)', false);
-	const rowHeightRem = $derived(narrowScreen.current ? 2.75 : 2.5);
+	const ROW_HEIGHT_REM = 2.5;
 	const GROUP_BORDER_PX = 1;
 	const GROUP_HEIGHT_REM = 2;
 	const FALLBACK_VIEWPORT_HEIGHT = 640;
@@ -300,7 +297,7 @@
 	const HEADER_ROW_COUNT = 1;
 
 	let remPx = $state(16);
-	const rowHeight = $derived(rowHeightRem * remPx);
+	const rowHeight = $derived(ROW_HEIGHT_REM * remPx);
 	const groupHeight = $derived(GROUP_HEIGHT_REM * remPx + GROUP_BORDER_PX);
 
 	onMount(() => {
@@ -312,7 +309,6 @@
 	}
 
 	let scrollTop = $state(0);
-	let scrolledToEnd = false;
 	let measuredViewportHeight = $state(0);
 	let focusedRowId = $state<string | null>(null);
 	let pinnedRowId = $state<string | null>(null);
@@ -414,30 +410,6 @@
 	);
 	const totalColumns = $derived(matrixColumns.length + 1);
 
-	function trackScroll(grid: HTMLElement) {
-		scrollTop = grid.scrollTop;
-		scrolledToEnd = grid.scrollTop > 0 && grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 1;
-	}
-
-	// Rows change height when the screen crosses 640px or the text size changes. Keep the person at the top of the grid,
-	// and how far into their row the view is, instead of the pixel offset. The grid stays at its end if it was there.
-	let placed: { items: typeof virtualItems; size: string } | null = null;
-	$effect(() => {
-		const items = virtualItems;
-		const size = `${rowHeight}/${groupHeight}`;
-		untrack(() => {
-			const before = placed;
-			placed = { items, size };
-			const grid = matrixElement?.querySelector<HTMLElement>('[data-matrix-viewport]');
-			if (!before || before.size === size || !grid) return;
-			const anchor = OperationalMatrix.anchorAt(before.items, scrollTop);
-			const target = scrolledToEnd ? grid.scrollHeight : anchor && OperationalMatrix.scrollTopAt(items, anchor);
-			if (target === null) return;
-			grid.scrollTop = target;
-			trackScroll(grid);
-		});
-	});
-
 	const legendItems: Array<{ status: TrainingStatus; label: string; sample: string }> = [
 		{ status: 'warning-yellow', label: 'Expiring soon', sample: '' },
 		{ status: 'warning-orange', label: 'Expiring', sample: '' },
@@ -515,7 +487,7 @@
 				{column}
 				ariaLabel={`${row.meta.person.lastName} ${column.label}: ${getCellStatusLabel(cell.statusInfo)}`}
 				onSelect={onRecord ? () => openRecord(row.meta.person, column.meta.type) : undefined}
-				class="min-w-15 max-sm:h-11 sm:min-w-32"
+				class="min-w-15 sm:min-w-32"
 			>
 				<TrainingMatrixCell
 					status={cell.statusInfo.status}
@@ -574,7 +546,7 @@
 			{@attach pageFirst}
 			virtualized
 			onViewportHeightChange={(height) => (measuredViewportHeight = height)}
-			onscroll={(event) => trackScroll(event.currentTarget)}
+			onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
 			onfocusin={trackFocus}
 			onfocusout={releaseFocus}
 		>
@@ -620,7 +592,7 @@
 												aria-hidden="true"
 											></span>
 											<span
-												class="line-clamp-2 font-sans text-xs font-bold tracking-normal text-foreground normal-case max-sm:line-clamp-3 max-sm:font-heading max-sm:leading-3.5 max-sm:font-semibold"
+												class="line-clamp-2 font-sans text-xs font-bold tracking-normal text-foreground normal-case max-sm:line-clamp-3 max-sm:pb-0.5 max-sm:font-heading max-sm:leading-3.5 max-sm:font-semibold"
 											>
 												{column.label}<span aria-hidden="true">{sortIndicator(column.id)}</span>
 											</span>

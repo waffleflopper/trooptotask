@@ -63,25 +63,3 @@ export function buildVirtualMatrixWindow<Row extends OperationalMatrixRow>(
 		totalHeight
 	};
 }
-
-/** A place in a windowed list: the item at the top of the view, and how far into it the view starts. */
-export interface ScrollAnchor {
-	key: string;
-	offset: number;
-}
-
-type SizedItem = { key: string; height: number };
-
-export function anchorAt(items: readonly SizedItem[], scrollTop: number): ScrollAnchor | null {
-	const offsets = itemOffsets(items.map((item) => item.height));
-	const { start } = visibleRange(offsets, { scrollTop, viewportHeight: 0, overscanPx: 0 });
-	return start < items.length ? { key: items[start].key, offset: Math.max(0, scrollTop) - offsets[start] } : null;
-}
-
-/** Where the same place sits once the items have new heights, or null when its item is gone. */
-export function scrollTopAt(items: readonly SizedItem[], anchor: ScrollAnchor): number | null {
-	const index = items.findIndex((item) => item.key === anchor.key);
-	if (index < 0) return null;
-	const top = itemOffsets(items.map((item) => item.height))[index];
-	return top + Math.min(anchor.offset, Math.max(0, items[index].height - 1));
-}

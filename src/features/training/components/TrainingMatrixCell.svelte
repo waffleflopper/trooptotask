@@ -44,7 +44,7 @@
 	data-slot="training-matrix-cell"
 	data-status={status}
 	class={cn(
-		'm-0.75 inline-flex flex-1 items-center justify-center overflow-hidden px-1 text-center font-mono text-xs tracking-wider max-sm:m-0.5 max-sm:px-0 max-sm:tracking-normal',
+		'm-0.75 inline-flex flex-1 items-center justify-center overflow-hidden px-1 text-center font-mono text-xs tracking-wider max-sm:m-0.5 max-sm:px-0 max-sm:leading-3.5 max-sm:tracking-normal',
 		trainingMatrixCellClass(status, colorAll),
 		className
 	)}

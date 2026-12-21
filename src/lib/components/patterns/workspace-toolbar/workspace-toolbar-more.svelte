@@ -21,20 +21,6 @@
 	export const toolbarBadgeClass =
 		'inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-destructive/14 px-1.25 font-mono text-xs font-semibold text-destructive-text tabular-nums';
 
-	// The menu turns Enter into a plain click. Ctrl or Cmd with Enter on a link must still reach the browser as a modified click.
-	function openLinkWithModifier(event: KeyboardEvent): void {
-		if (
-			event.key !== 'Enter' ||
-			!(event.ctrlKey || event.metaKey) ||
-			!(event.currentTarget instanceof HTMLAnchorElement)
-		)
-			return;
-		event.preventDefault();
-		event.currentTarget.dispatchEvent(
-			new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: event.ctrlKey, metaKey: event.metaKey })
-		);
-	}
-
 	export { actionItems, moreButton };
 </script>
 
@@ -83,6 +69,26 @@
 	</Button>
 {/snippet}
 
+{#snippet actionItemContent(action: ToolbarAction, reserveIcon: boolean, itemDescriptionId: string | undefined)}
+	{#if action.loading}
+		<Spinner aria-hidden="true" />
+	{:else}
+		<WorkspaceToolbarIcon icon={action.icon} reserve={reserveIcon} />
+	{/if}
+	{#if action.description}
+		<span class="grid gap-0.5" aria-hidden="true">
+			<span class="font-medium">{action.label}</span>
+			<span id={itemDescriptionId} class="text-xs text-muted-foreground">{action.description}</span>
+		</span>
+	{:else}
+		{action.label}
+	{/if}
+	{#if action.badge && action.badge.count > 0}
+		<span aria-hidden="true" class="ml-auto pl-3 {toolbarBadgeClass}">{action.badge.count}</span>
+		<span class="sr-only">, {action.badge.label}</span>
+	{/if}
+{/snippet}
+
 {#snippet actionItem(
 	action: ToolbarAction,
 	path: string[],
@@ -112,19 +118,10 @@
 			title={action.disabledReason}
 			aria-busy={action.loading || undefined}
 			onclick={action.href ? undefined : () => choose(() => run([...path, action.id]))}
-			onkeydown={action.href ? openLinkWithModifier : undefined}
+			href={action.href && !unavailable ? resolve(action.href as '/') : undefined}
+			data-sveltekit-reset={action.href && action.keepScroll ? 'false' : undefined}
 		>
-			{#snippet child({ props })}
-				<!-- A link takes ordinary presses through SvelteKit and keeps "open in a new tab" for the browser. -->
-				<svelte:element
-					this={action.href && !unavailable ? 'a' : 'div'}
-					{...props}
-					href={action.href && !unavailable ? resolve(action.href as '/') : undefined}
-					data-sveltekit-reset={action.href && action.keepScroll ? 'false' : undefined}
-				>
-					{@render actionItemContent(action, reserveIcon, itemDescriptionId)}
-				</svelte:element>
-			{/snippet}
+			{@render actionItemContent(action, reserveIcon, itemDescriptionId)}
 		</DropdownMenu.Item>
 	{/if}
 {/snippet}
@@ -278,23 +275,3 @@
 {#if hiddenActive.length > 0}
 	<span id={descriptionId} class="sr-only">Hidden filters active: {hiddenActive.join(', ')}</span>
 {/if}
-
-{#snippet actionItemContent(action: ToolbarAction, reserveIcon: boolean, itemDescriptionId: string | undefined)}
-	{#if action.loading}
-		<Spinner aria-hidden="true" />
-	{:else}
-		<WorkspaceToolbarIcon icon={action.icon} reserve={reserveIcon} />
-	{/if}
-	{#if action.description}
-		<span class="grid gap-0.5" aria-hidden="true">
-			<span class="font-medium">{action.label}</span>
-			<span id={itemDescriptionId} class="text-xs text-muted-foreground">{action.description}</span>
-		</span>
-	{:else}
-		{action.label}
-	{/if}
-	{#if action.badge && action.badge.count > 0}
-		<span aria-hidden="true" class="ml-auto pl-3 {toolbarBadgeClass}">{action.badge.count}</span>
-		<span class="sr-only">, {action.badge.label}</span>
-	{/if}
-{/snippet}

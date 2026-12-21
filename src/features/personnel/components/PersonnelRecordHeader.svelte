@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { onDestroy, tick } from 'svelte';
 	import * as PageShell from '$lib/components/patterns/page-shell';
 	import type { RouteTabBadge, RouteTabItem } from '$lib/components/patterns/page-shell';
@@ -64,9 +62,6 @@
 		].flatMap(([span, unit]) => (span ? [`${span} ${unit}`] : []))
 	);
 
-	// The Add to record choices open a dialog on another tab. The page behind it stays where it is.
-	const addTo = (path: string) => void goto(resolve(`${basePath}${path}` as '/'), { reset: false });
-
 	const addItems = $derived(
 		(
 			[
@@ -75,7 +70,8 @@
 					label: 'Follow-up',
 					description: 'Something that needs doing, with a due date',
 					icon: 'square-check',
-					onclick: () => addTo('/log?add=follow-up'),
+					href: `${basePath}/log?add=follow-up`,
+					keepScroll: true,
 					allowed: canAddReadableRecords
 				},
 				{
@@ -83,7 +79,8 @@
 					label: 'Note',
 					description: 'An observation. No action needed.',
 					icon: 'notebook-pen',
-					onclick: () => addTo('/log?add=note'),
+					href: `${basePath}/log?add=note`,
+					keepScroll: true,
 					allowed: canAddReadableRecords
 				},
 				{
@@ -91,7 +88,8 @@
 					label: 'Counseling',
 					description: 'DA 4856 PDF with the date conducted',
 					icon: 'file-text',
-					onclick: () => addTo('/files?add=counseling'),
+					href: `${basePath}/files?add=counseling`,
+					keepScroll: true,
 					allowed: canAddReadableRecords
 				},
 				{
@@ -99,7 +97,8 @@
 					label: 'Document',
 					description: 'Certificate, form, or photo',
 					icon: 'upload',
-					onclick: () => addTo('/files?add=document'),
+					href: `${basePath}/files?add=document`,
+					keepScroll: true,
 					allowed: canAddReadableRecords
 				},
 				{
@@ -107,7 +106,8 @@
 					label: 'Training completion',
 					description: 'Log a completed course or validation',
 					icon: 'circle-check',
-					onclick: () => addTo('/readiness?add=training'),
+					href: `${basePath}/readiness?add=training`,
+					keepScroll: true,
 					allowed: canRecordTraining
 				}
 			] as const

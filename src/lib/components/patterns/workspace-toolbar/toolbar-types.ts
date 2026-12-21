@@ -41,6 +41,8 @@ export type ToolbarAction = ItemIdentity & {
 	disabledReason?: string;
 	loading?: boolean;
 	menuOnly?: boolean;
+	/** For a link: an ordinary press leaves the page scrolled and focused where it is. */
+	keepScroll?: boolean;
 } & ActionExecution;
 
 export type ToolbarView = ItemIdentity & {

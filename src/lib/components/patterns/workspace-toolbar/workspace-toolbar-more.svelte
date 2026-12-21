@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { resolve } from '$app/paths';
 	import ListFilter from '@lucide/svelte/icons/list-filter';
 	import MoreHorizontal from '@lucide/svelte/icons/more-horizontal';
 	import { Button } from '$lib/components/ui/button';
@@ -96,25 +97,19 @@
 			disabled={unavailable}
 			title={action.disabledReason}
 			aria-busy={action.loading || undefined}
-			onclick={() => choose(() => run([...path, action.id]))}
+			onclick={action.href ? undefined : () => choose(() => run([...path, action.id]))}
 		>
-			{#if action.loading}
-				<Spinner aria-hidden="true" />
-			{:else}
-				<WorkspaceToolbarIcon icon={action.icon} reserve={reserveIcon} />
-			{/if}
-			{#if action.description}
-				<span class="grid gap-0.5" aria-hidden="true">
-					<span class="font-medium">{action.label}</span>
-					<span id={itemDescriptionId} class="text-xs text-muted-foreground">{action.description}</span>
-				</span>
-			{:else}
-				{action.label}
-			{/if}
-			{#if action.badge && action.badge.count > 0}
-				<span aria-hidden="true" class="ml-auto pl-3 {toolbarBadgeClass}">{action.badge.count}</span>
-				<span class="sr-only">, {action.badge.label}</span>
-			{/if}
+			{#snippet child({ props })}
+				<!-- A link takes ordinary presses through SvelteKit and keeps "open in a new tab" for the browser. -->
+				<svelte:element
+					this={action.href && !unavailable ? 'a' : 'div'}
+					{...props}
+					href={action.href && !unavailable ? resolve(action.href as '/') : undefined}
+					data-sveltekit-reset={action.href && action.keepScroll ? 'false' : undefined}
+				>
+					{@render actionItemContent(action, reserveIcon, itemDescriptionId)}
+				</svelte:element>
+			{/snippet}
 		</DropdownMenu.Item>
 	{/if}
 {/snippet}
@@ -268,3 +263,23 @@
 {#if hiddenActive.length > 0}
 	<span id={descriptionId} class="sr-only">Hidden filters active: {hiddenActive.join(', ')}</span>
 {/if}
+
+{#snippet actionItemContent(action: ToolbarAction, reserveIcon: boolean, itemDescriptionId: string | undefined)}
+	{#if action.loading}
+		<Spinner aria-hidden="true" />
+	{:else}
+		<WorkspaceToolbarIcon icon={action.icon} reserve={reserveIcon} />
+	{/if}
+	{#if action.description}
+		<span class="grid gap-0.5" aria-hidden="true">
+			<span class="font-medium">{action.label}</span>
+			<span id={itemDescriptionId} class="text-xs text-muted-foreground">{action.description}</span>
+		</span>
+	{:else}
+		{action.label}
+	{/if}
+	{#if action.badge && action.badge.count > 0}
+		<span aria-hidden="true" class="ml-auto pl-3 {toolbarBadgeClass}">{action.badge.count}</span>
+		<span class="sr-only">, {action.badge.label}</span>
+	{/if}
+{/snippet}

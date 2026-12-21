@@ -10,7 +10,7 @@
 
 <SettingsPageHeader
 	page="features"
-	subtitle={`Turn off anything ${unit} doesn't track. A feature that's off leaves the sidebar and the dashboard for everyone. Its records are kept, and it comes back exactly as it was.`}
+	subtitle={`Turn off anything ${unit} doesn't track. A feature that's off leaves the navigation and the dashboard for everyone. Its records are kept, and it comes back exactly as it was.`}
 />
 
 {#key data.orgId}

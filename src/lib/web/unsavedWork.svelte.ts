@@ -1,4 +1,5 @@
 import type { goto } from '$app/navigation';
+import { untrack } from 'svelte';
 import { protectNavigation, type Resume, type WorkState } from '$lib/stores/core/unsavedWork.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
 
@@ -39,4 +40,27 @@ export function confirmDiscard(read: () => WorkState, replace = true, onSaving?:
 			return proceed(href, options);
 		}
 	};
+}
+
+/**
+ * Guards a form that a shallow history entry holds open. Back only changes `page.state` there, so `beforeNavigate`
+ * never sees it and `guardUnsavedWork` cannot ask. This watches the entry instead. When it goes while the form is clean,
+ * `leave` closes the form. When the form has work, the browser steps forward onto the entry again, the form stays as it
+ * was and the person is told why. A form that starts after the entry has gone, because it loaded late, leaves too.
+ */
+export function guardHeldEntry(held: () => boolean, read: () => WorkState, leave: () => void) {
+	let wasHeld = true;
+	$effect(() => {
+		if (held()) {
+			wasHeld = true;
+			return;
+		}
+		if (!wasHeld) return;
+		wasHeld = false;
+		const work = untrack(read);
+		if (work === 'clean') return leave();
+		history.go(1);
+		if (work === 'saving') stillSaving();
+		else onBlocked();
+	});
 }

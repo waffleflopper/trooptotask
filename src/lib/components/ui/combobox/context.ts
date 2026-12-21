@@ -39,6 +39,8 @@ export interface ComboboxContext {
 	setAnchor: (anchor: HTMLElement | null) => void;
 	setContent: (content: HTMLElement | null) => void;
 	setOpen: (open: boolean) => void;
+	/** Opens the list with the selected option active, or the last one when none is selected. */
+	openAtEnd: () => void;
 	toggleValue: (value: string) => void;
 	removeValue: (value: string) => void;
 	clearLastValue: () => void;

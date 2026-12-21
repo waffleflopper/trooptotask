@@ -139,7 +139,8 @@ in late October 2026; on a later day pick later dates with the same shapes. Use 
 
 1. **Empty and create.** As `calendarOperate` at 1440, open `Events & Taskings`. With no Events the list shows the
    `No upcoming events` empty state and a `Create event` button. Click the toolbar's `Create event`. Focus is in
-   `Title`. Press `Create event` with nothing filled: no request leaves. `Title`, `Starts` and `Ends` are invalid, and
+   `Title`. With nothing typed, press browser Back: the dialog closes and the page goes back to the page before it.
+   Press Forward and `Create event` again. Press `Create event` with nothing filled: no request leaves. `Title`, `Starts` and `Ends` are invalid, and
    both dates read `Choose a date.` Fill a title, pick Tuesday 10 Nov 2026 as the start (the end follows it), then pick
    12 Nov as the end. Keep `We are hosting`. Arm `$V network arm-observe PAGE calendar-events` and press `Create event`
    twice quickly. Exactly one `POST` returns 200, and the page moves to the new Event's detail with `10 – 12 Nov 2026`,
@@ -147,7 +148,9 @@ in late October 2026; on a later day pick later dates with the same shapes. Use 
    `ends_on 2026-11-12` and `created_by` set to the operator.
 2. **External host with a source.** Create a second Event, `1 – 4 Dec 2026`, `Another unit` with
    `Hosting unit` `1-1 BN`. Fill `Source reference` with `https://example.mil/opord`. Choose `Location` and
-   `Description` under `OPTIONAL`; each new field takes focus. Fill a location and a two-line description. Type
+   `Description` under `OPTIONAL`; each new field takes focus. Fill a location and a two-line description. Before
+   saving, with the dialog open and the `Title` typed, press browser Back: the page stays, the draft stays and a toast
+   reads `Save or cancel your changes before leaving.` Keep working in the same draft. Type
    `javascript:alert(1)` as the source first and save: the field is invalid with its link message and the request does
    not leave. Restore the https link and save. The detail shows the host name, the source as a link opening a new tab,
    and the description keeping its line break.

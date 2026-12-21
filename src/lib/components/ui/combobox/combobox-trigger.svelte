@@ -53,6 +53,11 @@
 				context.setOpen(true);
 			}
 
+			if (event.key === 'ArrowUp') {
+				event.preventDefault();
+				context.openAtEnd();
+			}
+
 			if ((event.key === 'Backspace' || event.key === 'Delete') && clearable && !context.multiple) {
 				context.removeValue(selectedValues[0] ?? '');
 			}

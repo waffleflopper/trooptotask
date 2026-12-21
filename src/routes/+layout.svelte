@@ -7,6 +7,7 @@
 	import { page } from '$app/state';
 	import { deferToIdle } from '$lib/web/deferToIdle';
 	import { holdHeightOnBack } from '$lib/web/holdHeightOnBack';
+	import { trackOpeningNavigation } from '$lib/web/openingNavigation';
 	import { rememberViewerTimeZone, VIEWER_DAY_DEPENDENCY } from '$lib/utils/viewerTimeZone';
 	import { navigateWithoutRefreshOnSameUrlClick } from '$lib/utils/sameUrlLinkClick';
 	import { Toaster, UpdateAvailableNotice } from '$lib/components/ui/sonner';
@@ -34,6 +35,8 @@
 
 	// A navigation can swap a dark-topped page for an app page, or back.
 	afterNavigate(() => themeStore.applyToDocument());
+
+	trackOpeningNavigation();
 
 	let shell = $state<HTMLDivElement>();
 	const waitForNewData = holdHeightOnBack(() => shell);

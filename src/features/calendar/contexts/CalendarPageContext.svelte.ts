@@ -132,6 +132,8 @@ export class CalendarPageContext {
 
 	popover = $state.raw<CalendarPopover | null>(null);
 	#request = $state.raw<AvailabilityEditorRequest | null>(null);
+	/** The history entry that opens the editor is being written, so it is not yet showing in `page.state`. */
+	#openingEntry = $state(false);
 	assignmentDate = $state<Date | null>(null);
 	savingAvailability = $state(false);
 
@@ -149,8 +151,14 @@ export class CalendarPageContext {
 	calendarPersonnelSearch = $state('');
 	todayPresses = $state(0);
 
+	/** The open editor. Browser Back leaves it for the editor to close, because it may hold work that is not saved. */
 	get editor(): AvailabilityEditorRequest | null {
-		return page.state.calendarEditor ? this.#request : null;
+		return this.#request;
+	}
+
+	/** Whether the history entry that opened the editor is the one showing, or is still being written. */
+	get editorEntryHeld(): boolean {
+		return this.#openingEntry || !!page.state.calendarEditor;
 	}
 
 	get chosenView(): CalendarViewMode | null {
@@ -432,13 +440,18 @@ export class CalendarPageContext {
 		if (request.kind !== 'pick' && !this.canManageAvailabilityFor(request.person)) return;
 		this.popover = null;
 		this.#request = request;
-		if (!page.state.calendarEditor) void writeAddress({ push: true, state: { ...page.state, calendarEditor: true } });
+		if (page.state.calendarEditor) return;
+		this.#openingEntry = true;
+		void writeAddress({ push: true, state: { ...page.state, calendarEditor: true } }).finally(
+			() => (this.#openingEntry = false)
+		);
 	}
 
 	closeEditor(): void {
-		const visible = this.editor !== null;
+		if (!this.#request) return;
+		const held = this.editorEntryHeld;
 		this.#request = null;
-		if (visible) historyBack();
+		if (held) historyBack();
 	}
 
 	readonly #statusPickPeople = $derived.by(() => {

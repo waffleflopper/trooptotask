@@ -33,8 +33,16 @@
 		onClose: () => void;
 	}
 
-	let { request, statusTypes, defaultStatusTypeId, existingEntries, saving, entryHeld, onSave, onClose }: Props =
-		$props();
+	let {
+		request,
+		statusTypes,
+		defaultStatusTypeId,
+		existingEntries,
+		saving,
+		entryHeld = true,
+		onSave,
+		onClose
+	}: Props = $props();
 
 	let pickedId = $state('');
 	const person = $derived(
@@ -130,7 +138,7 @@
 	);
 	const selectedStatus = $derived(statusTypes.find((s) => s.id === selectedStatusId));
 	guardHeldEntry(
-		() => entryHeld ?? false,
+		() => entryHeld,
 		() => (saving ? 'saving' : dirty ? 'dirty' : 'clean'),
 		() => onClose()
 	);

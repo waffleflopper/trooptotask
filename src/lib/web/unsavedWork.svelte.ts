@@ -46,10 +46,10 @@ export function confirmDiscard(read: () => WorkState, replace = true, onSaving?:
  * Guards a form that a shallow history entry holds open. Back only changes `page.state` there, so `beforeNavigate`
  * never sees it and `guardUnsavedWork` cannot ask. This watches the entry instead. When it goes while the form is clean,
  * `leave` closes the form. When the form has work, the browser steps forward onto the entry again, the form stays as it
- * was and the person is told why.
+ * was and the person is told why. A form that starts after the entry has gone, because it loaded late, leaves too.
  */
 export function guardHeldEntry(held: () => boolean, read: () => WorkState, leave: () => void) {
-	let wasHeld = false;
+	let wasHeld = true;
 	$effect(() => {
 		if (held()) {
 			wasHeld = true;

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createClientAccess } from '$lib/access/clientAccess';
 import { createCapabilityMap } from '$lib/access/memberAccessShape';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { resetHistory } from '$lib/test-support/shallowHistory.svelte';
 import { toastStore } from '$lib/stores/toast.svelte';
@@ -360,6 +360,45 @@ describe('CalendarPageView', () => {
 	});
 });
 
+describe('Calendar opened from another page', () => {
+	function openAgenda(opened: boolean) {
+		navigated.byHistory = opened;
+		calendarStore.goToDay(new Date());
+		// A phone: the page scrolls and the list does not.
+		const style = document.head.appendChild(document.createElement('style'));
+		style.textContent = '[data-testid=calendar-agenda] { overflow-y: visible; }';
+		onTestFinished(() => style.remove());
+		const scrollTo = vi.fn();
+		vi.stubGlobal('scrollTo', scrollTo);
+		vi.stubGlobal('innerHeight', 844);
+		vi.stubGlobal(
+			'ResizeObserver',
+			class {
+				observe() {}
+				unobserve() {}
+				disconnect() {}
+			}
+		);
+		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+			return { top: this.hasAttribute('data-today') ? 1200 : 0, bottom: 0, height: 0 } as DOMRect;
+		});
+		const data = { ...mockData, personnel: filterPersonnel, allPersonnel: filterPersonnel };
+		const ctx = makeContext(data, makeMockOrg({ userRole: 'admin' }));
+		ctx.setViewMode('agenda');
+		render(CalendarPageView, { props: { ctx, data: { orgId: 'org1', orgName: 'Test Org' } } });
+		return scrollTo;
+	}
+	afterEach(() => (navigated.byHistory = false));
+
+	it('shows today when a link opened it, even right after a Back from another page', () => {
+		expect(openAgenda(false)).toHaveBeenCalled();
+	});
+
+	it('leaves the page where browser Back put it', () => {
+		expect(openAgenda(true)).not.toHaveBeenCalled();
+	});
+});
+
 describe('CalendarAgenda opening on today', () => {
 	const week = (todayIndex: number | null, firstDay = 14): AgendaDay[] =>
 		Array.from({ length: 7 }, (_, index) => ({
@@ -400,8 +439,9 @@ describe('CalendarAgenda opening on today', () => {
 	});
 	afterEach(() => style.remove());
 
-	const open = (props: Partial<{ days: AgendaDay[]; todayRequested: boolean; onTodayShown: () => void }> = {}) =>
-		render(CalendarAgenda, { days: week(6), rosterEmpty: null, onClearFilters: vi.fn(), ...props });
+	const open = (
+		props: Partial<{ days: AgendaDay[]; todayRequested: boolean; onTodayShown: () => void; restored: boolean }> = {}
+	) => render(CalendarAgenda, { days: week(6), rosterEmpty: null, onClearFilters: vi.fn(), ...props });
 
 	it('brings today under the pinned header when it opens below the fold', () => {
 		open();
@@ -432,8 +472,7 @@ describe('CalendarAgenda opening on today', () => {
 	});
 
 	it('leaves the page where browser Back put it, even at the top', () => {
-		navigated.byHistory = true;
-		open();
+		open({ restored: true });
 		navigated.callbacks.forEach((callback) => callback({ type: 'popstate' }));
 		resize();
 

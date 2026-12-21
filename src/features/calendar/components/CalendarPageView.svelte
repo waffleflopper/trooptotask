@@ -9,6 +9,7 @@
 	import CalendarPopover from '$features/calendar/components/CalendarPopover.svelte';
 	import { setCalendarTypeSetup } from '$features/calendar/components/calendarTypeSetup';
 	import CalendarTitleRow from '$features/calendar/components/CalendarTitleRow.svelte';
+	import { isOpenedByHistory } from '$lib/web/openingNavigation';
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { WorkspaceToolbar } from '$lib/components/patterns/workspace-toolbar';
@@ -376,6 +377,13 @@
 		if (ctx.viewMode !== 'agenda') todayShown = ctx.todayPresses;
 	});
 
+	// Browser Back or Forward put a Calendar it restores where the person left it. A link to the Calendar does not, and
+	// neither does choosing the Agenda later. The Agenda can mount after the navigation has ended, so it is asked here.
+	let restored = $state(isOpenedByHistory());
+	$effect(() => {
+		if (ctx.viewMode !== 'agenda') restored = false;
+	});
+
 	const periodRegion = $derived.by((): PeriodRegion => {
 		if (!weekPeriod || rangeStatus === 'ready') return { kind: 'ready' };
 		return rangeStatus === 'error' ? { kind: 'error', retry: onRetryRange } : { kind: 'loading' };
@@ -617,6 +625,7 @@
 						{popoverEntry}
 						todayRequested={ctx.todayPresses !== todayShown}
 						onTodayShown={() => (todayShown = ctx.todayPresses)}
+						{restored}
 					/>
 				{:else}
 					<Calendar

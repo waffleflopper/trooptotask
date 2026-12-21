@@ -10,7 +10,6 @@
 	import type { CalendarSpan } from '$features/calendar/utils/calendarBars';
 	import { availabilityEntryLabel } from '$features/calendar/utils/availabilityLabels';
 	import { CALENDAR_DATE_LABEL } from '$features/calendar/utils/calendarRenderState';
-	import { isOpenedByHistory } from '$lib/web/openingNavigation';
 	import { formatDayMonth, formatWeekdayDayMonth } from '$lib/utils/dates';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
@@ -33,6 +32,8 @@
 		/** Today was pressed and its card has not been brought into view yet. */
 		todayRequested?: boolean;
 		onTodayShown?: () => void;
+		/** Browser Back or Forward opened the Calendar, which put the scroll where the person left it. */
+		restored?: boolean;
 	}
 
 	let {
@@ -45,7 +46,8 @@
 		onOpenEntry,
 		popoverEntry = null,
 		todayRequested = false,
-		onTodayShown
+		onTodayShown,
+		restored = false
 	}: Props = $props();
 
 	// Today's card is brought into view when the agenda opens or Today is pressed. The page keeps settling for a moment
@@ -93,7 +95,7 @@
 		observer.observe(watched);
 		if (list) observer.observe(list);
 		observer.observe(document.body);
-		const placedByPerson = getComputedStyle(watched).overflowY === 'visible' && (scrollY > 0 || isOpenedByHistory());
+		const placedByPerson = getComputedStyle(watched).overflowY === 'visible' && (scrollY > 0 || restored);
 		if (!placedByPerson && untrack(reveal)) startSettling();
 		return () => {
 			observer.disconnect();

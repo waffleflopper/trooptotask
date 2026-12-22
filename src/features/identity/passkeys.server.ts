@@ -380,10 +380,10 @@ export async function finishPasskeyRegistration(
 			: providerFailure(error, { status: 'not-added' });
 	}
 	/*
-	 * The passkey now exists at the provider, so the owner is told before anything else can fail.
+	 * The passkey now exists at the provider, so nothing here may fail the request.
 	 * The send runs past the response, and Vercel keeps the function alive until it settles.
 	 */
-	if (scope.user.email) waitUntil(sendPasskeyAddedNotice(scope.user.email, data.created_at));
+	if (scope.user.email) waitUntil(sendPasskeyAddedNotice(scope.user.email));
 	await auditLog(
 		{ action: 'auth.passkey_added', resourceType: 'user', resourceId: scope.userId },
 		{ userId: scope.userId }

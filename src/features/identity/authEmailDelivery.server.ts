@@ -137,7 +137,7 @@ export function sendTwoFactorResetNotice(email: string, fetchImpl: typeof fetch 
 	);
 }
 
-export function sendPasskeyAddedNotice(email: string, addedAt: string, fetchImpl: typeof fetch = fetch) {
+export function sendPasskeyAddedNotice(email: string, fetchImpl: typeof fetch = fetch) {
 	const when = new Intl.DateTimeFormat('en-US', {
 		year: 'numeric',
 		month: 'long',
@@ -147,7 +147,7 @@ export function sendPasskeyAddedNotice(email: string, addedAt: string, fetchImpl
 		hourCycle: 'h23',
 		timeZone: 'UTC',
 		timeZoneName: 'short'
-	}).format(new Date(addedAt));
+	}).format(new Date());
 	return sendAccountNotice(
 		email,
 		'A passkey was added to your TroopToTask account',

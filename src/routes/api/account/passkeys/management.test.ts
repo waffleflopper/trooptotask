@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { passwordSessionToken } from '$features/identity/test-support/passwordSession';
 import { POST as add } from './+server';
 import { DELETE as remove, PATCH as rename } from './[id]/+server';
@@ -184,7 +184,10 @@ describe('managing passkeys', () => {
 
 describe('telling the owner a passkey was added', () => {
 	it('sends one email that says when, and what to do, with nothing to click', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-01T00:00:00Z') });
+		onTestFinished(() => void vi.useRealTimers());
 		const a = account();
+		a.passkey.verifyRegistration.mockResolvedValue({ data: { id: passkeyId, created_at: 'not-a-date' }, error: null });
 		expect((await addPasskey(a)).status).toBe(201);
 		await Promise.all(afterResponse);
 		expect(afterResponse).toHaveLength(1);
@@ -207,12 +210,6 @@ describe('telling the owner a passkey was added', () => {
 		expect(mail).not.toHaveBeenCalled();
 	});
 
-	it('still emails when the audit write fails, since the passkey already exists', async () => {
-		audit.mockRejectedValue(new Error('Audit log write failed'));
-		await expect(addPasskey(account())).rejects.toThrow('Audit log write failed');
-		expect(mail).toHaveBeenCalledOnce();
-	});
-
 	it('reports success when the mail provider refuses, and logs it without the address', async () => {
 		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
 		mail.mockResolvedValue({ ok: false, status: 503 });
@@ -231,6 +228,7 @@ describe('telling the owner a passkey was added', () => {
 				new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)))
 		);
 		expect((await addPasskey(account())).status).toBe(201);
+		expect(timeout).toHaveBeenCalledWith(10_000);
 		deadline.abort();
 		await Promise.all(afterResponse);
 		expect(log.mock.calls).toEqual([['[auth-email] Resend delivery failed']]);

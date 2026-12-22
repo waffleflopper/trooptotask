@@ -16,7 +16,8 @@ import {
 	processIdentity,
 	environment,
 	recordingTransition,
-	assertWorkerSession
+	assertWorkerSession,
+	preferIPv4Loopback
 } from '../../../../scripts/verification/core.mjs';
 import { installNetworkControl, ratingEntryNetworkTarget } from './network-control.mjs';
 import { installBusyControl } from './busy-control.mjs';
@@ -209,6 +210,7 @@ const filters = new Set([
 async function owned() {
 	const state = await readJSON(path.join(session, 'session.json'));
 	await assertWorkerSession(state, worker, session);
+	if (state.passkeys) preferIPv4Loopback();
 	const process = await processIdentity(state.supervisor?.pid);
 	if (process?.start !== state.supervisor?.start || process?.command !== state.supervisor?.command)
 		throw new Error('Owned supervisor is unavailable or replaced.');
@@ -517,7 +519,17 @@ async function main() {
 		return;
 	}
 	if (command === 'artifact-http') {
-		note(await artifactHttp({ origin: doctor.origin, fixture, evidenceRoot, session, sessionId: state.id, args }));
+		note(
+			await artifactHttp({
+				origin: doctor.origin,
+				passkeys: state.passkeys,
+				fixture,
+				evidenceRoot,
+				session,
+				sessionId: state.id,
+				args
+			})
+		);
 		return;
 	}
 	if (command === 'fixture') {

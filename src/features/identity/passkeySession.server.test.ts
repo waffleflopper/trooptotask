@@ -5,6 +5,8 @@ import { readIdentityAdmission } from './admission.server';
 import { isSignedInSession } from './mfaGate.server';
 import { passwordSessionToken } from './test-support/passwordSession';
 
+vi.mock('$env/dynamic/private', () => ({ env: process.env }));
+
 const userId = '11111111-1111-4111-8111-111111111111';
 const session = {
 	access_token: passwordSessionToken(userId, 'a', undefined, 'passkey'),

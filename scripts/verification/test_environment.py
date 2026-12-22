@@ -501,6 +501,23 @@ class VerificationAuthConfigTests(unittest.TestCase):
         )
 
 
+class AppOriginTests(unittest.TestCase):
+    def test_create_accepts_only_the_one_host_its_worker_serves(self):
+        class Accepted(Exception):
+            pass
+
+        repository = Path(__file__).resolve().parents[2]
+        for worker, served, other in ((None, "127.0.0.1", "localhost"), ({"passkeys": True}, "localhost", "127.0.0.1")):
+            with tempfile.TemporaryDirectory() as directory, patch.object(environment, "load_database", side_effect=Accepted):
+                session = Path(directory).resolve()
+                if worker:
+                    environment.save(session / "session.json", worker)
+                with self.assertRaisesRegex(environment.Blocked, f"http://{served}:"):
+                    environment.create(session, repository, f"http://{other}:4100")
+                with self.assertRaises(Accepted):
+                    environment.create(session, repository, f"http://{served}:4100")
+
+
 class ProviderStatusTests(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()

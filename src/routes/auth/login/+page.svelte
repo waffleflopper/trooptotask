@@ -14,6 +14,7 @@
 
 	let { form, data } = $props();
 	let loading = $state(false);
+	let passkeyBusy = $state(false);
 	let showPassword = $state(false);
 	let transportError = $state('');
 	let active = true;
@@ -75,7 +76,7 @@
 			method="POST"
 			action="?/login"
 			use:enhance={({ cancel, submitter }) => {
-				if (loading) {
+				if (loading || passkeyBusy) {
 					cancel();
 					return;
 				}
@@ -139,14 +140,14 @@
 				size="lg"
 				type="submit"
 				class="w-full"
-				disabled={loading}
+				disabled={loading || passkeyBusy}
 				aria-busy={loading || undefined}
 				>{#if loading}<Spinner />Signing In...{:else}Sign In{/if}</Button
 			>
 		</form>
 
 		{#if data.passkeys}
-			<PasskeySignIn next={carriedNext} disabled={loading} />
+			<PasskeySignIn next={carriedNext} disabled={loading} bind:busy={passkeyBusy} />
 		{/if}
 	</div>
 </AuthShell>

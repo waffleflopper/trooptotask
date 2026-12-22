@@ -216,6 +216,7 @@ export async function artifactHttp({
 	session,
 	sessionId,
 	args,
+	passkeys = false,
 	fetchImpl = fetch
 }) {
 	let origin;
@@ -226,7 +227,7 @@ export async function artifactHttp({
 	}
 	if (
 		origin.protocol !== 'http:' ||
-		origin.hostname !== '127.0.0.1' ||
+		origin.hostname !== (passkeys ? 'localhost' : '127.0.0.1') ||
 		origin.username ||
 		origin.password ||
 		origin.pathname !== '/' ||

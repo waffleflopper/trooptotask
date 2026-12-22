@@ -4,7 +4,8 @@ import { promisify } from 'node:util';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createServer } from 'node:net';
+import { createServer, setDefaultAutoSelectFamily } from 'node:net';
+import { setDefaultResultOrder } from 'node:dns';
 import { homedir } from 'node:os';
 import { Browser, install, computeExecutablePath } from '@puppeteer/browsers';
 
@@ -323,6 +324,12 @@ export async function browser(provision = false) {
 		'BROWSER_MISSING',
 		'No compatible Chrome >=149. Run npm run verify:app -- setup to provision pinned Chrome for Testing.'
 	);
+}
+// A passkey worker's origin is localhost. Node may try ::1 first, but the app listens on 127.0.0.1 only,
+// so an unpinned request could reach another process on the same port.
+export function preferIPv4Loopback() {
+	setDefaultResultOrder('ipv4first');
+	setDefaultAutoSelectFamily(false);
 }
 export async function reservePort() {
 	const server = createServer();

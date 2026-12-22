@@ -204,7 +204,7 @@ class Probe:
         require(stat[stat.rfind(")") + 2:].split()[19] == str(supervisor["start"])
                 and (proc / "cmdline").read_bytes().decode() == supervisor["command"], "Owned supervisor was replaced.")
         origin = urlsplit(self.worker["origin"])
-        require(origin.scheme == "http" and origin.hostname == "127.0.0.1" and origin.port
+        require(origin.scheme == "http" and origin.hostname == environment.app_hostname(self.worker) and origin.port
                 and not origin.username and not origin.password and origin.path in ("", "/")
                 and not origin.query and not origin.fragment, "Owned app origin is not loopback HTTP.")
         config = tomllib.loads((self.workdir / "supabase/config.toml").read_text())

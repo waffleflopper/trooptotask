@@ -29,7 +29,8 @@ import {
 	processIdentity,
 	profileProcess,
 	stopOwnedProcess,
-	sleep
+	sleep,
+	preferIPv4Loopback
 } from './core.mjs';
 import { seed } from './fixtures.mjs';
 import { driver, assertOwnedNavigation, assertRecordingPath, textContent } from './browser.mjs';
@@ -365,21 +366,23 @@ async function assertPasskeyProvider() {
 }
 
 try {
-	if (state.passkeys) await assertPasskeyProvider();
+	if (state.passkeys) {
+		preferIPv4Loopback();
+		await assertPasskeyProvider();
+	}
 	state.browser = await browser(true);
 	state.recording = await recording();
 	continuing();
 	await copyCandidate();
 	port = await reservePort();
-	state.origin = `http://127.0.0.1:${port.port}`;
+	// WebAuthn refuses an IP address as relying party, so a passkey worker's one origin is localhost.
+	state.origin = `http://${state.passkeys ? 'localhost' : '127.0.0.1'}:${port.port}`;
 	const baselinePort = await reservePort();
 	state.baselineOrigin = `http://127.0.0.1:${baselinePort.port}`;
 	await baselinePort.release();
 	await writeJSON(path.join(session, 'session.json'), state);
 	await environment('create', session, state.origin);
 	continuing();
-	// WebAuthn refuses an IP address as relying party, so a passkey worker browses the same app as localhost.
-	if (state.passkeys) state.origin = `http://localhost:${port.port}`;
 	const provider = await readJSON(path.join(session, 'provider.json'));
 	ownedOrigins = [new URL(state.origin).origin, new URL(provider.API_URL).origin];
 	const fixture = await seed(session);

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -35,6 +35,7 @@
 	let askedFor = $state<'password' | 'code' | null>(null);
 	let supported = $state(true);
 	let row = $state<HTMLElement | null>(null);
+	let active = true;
 
 	const proof = $derived(askedFor ?? (hasTwoFactor ? 'code' : 'password'));
 	const proofReady = $derived(proof === 'code' ? code.length === 6 : password.length > 0);
@@ -42,6 +43,9 @@
 
 	onMount(() => {
 		supported = passkeysSupported();
+	});
+	onDestroy(() => {
+		active = false;
 	});
 
 	function reset() {
@@ -56,6 +60,8 @@
 		);
 
 	async function open(next: NonNullable<Editing>, current = '') {
+		// The pending request still owns the panel's state and will report into it.
+		if (busy) return;
 		reset();
 		notice = '';
 		editing = next;
@@ -85,6 +91,8 @@
 		reset();
 		notice = message;
 		await invalidateAll();
+		// The triggers are disabled while busy, and a disabled button cannot take focus.
+		busy = false;
 		await tick();
 		row?.querySelector<HTMLElement>('[data-passkey="add"]')?.focus();
 	}
@@ -100,9 +108,12 @@
 			approved = started.data;
 			password = code = '';
 		}
+		const { ticket, options } = approved;
+		// The person may have left while the options were on their way.
+		if (!active) return;
 		let credential;
 		try {
-			credential = await createPasskey(approved.options);
+			credential = await createPasskey(options);
 		} catch (cause) {
 			// Trying again cannot help a device that already holds one.
 			if (cause instanceof DOMException && cause.name === 'InvalidStateError')
@@ -111,7 +122,7 @@
 			return;
 		}
 		if (!credential) return;
-		const saved = await passkeyRequest('/api/account/passkeys', 'POST', { ticket: approved.ticket, credential });
+		const saved = await passkeyRequest('/api/account/passkeys', 'POST', { ticket, credential });
 		if (saved.ok) return finish('Passkey added.');
 		approved = null;
 		refuse(saved);
@@ -225,6 +236,7 @@
 											variant="outline"
 											size="sm"
 											data-passkey="rename-{passkey.id}"
+											disabled={busy}
 											onclick={() => open({ kind: 'rename', id: passkey.id }, passkey.name)}
 										>
 											Rename <span class="sr-only">{passkey.name}</span>
@@ -234,6 +246,7 @@
 											variant="destructive"
 											size="sm"
 											data-passkey="remove-{passkey.id}"
+											disabled={busy}
 											onclick={() => open({ kind: 'remove', id: passkey.id })}
 										>
 											Remove <span class="sr-only">{passkey.name}</span>
@@ -288,7 +301,7 @@
 				<p class="text-sm text-muted-foreground">This browser can't create passkeys.</p>
 			{:else}
 				<div>
-					<Button type="button" size="sm" data-passkey="add" onclick={() => open({ kind: 'add' })}>
+					<Button type="button" size="sm" data-passkey="add" disabled={busy} onclick={() => open({ kind: 'add' })}>
 						Add a passkey
 					</Button>
 				</div>

@@ -472,6 +472,11 @@ def session_count(session, user_id):
     return {"status": "PASS", "sessions": OwnedDatabase(session).count_sessions(user_id)}
 
 
+def app_hostname(worker):
+    """The one host a worker's app is served as. WebAuthn refuses an IP address, so passkey workers use localhost."""
+    return "localhost" if worker.get("passkeys") is True else "127.0.0.1"
+
+
 def verification_auth_config(config, origin):
     config["auth"]["site_url"] = origin
     config["auth"]["additional_redirect_urls"] = [origin]
@@ -499,9 +504,11 @@ def create(session, repository, origin):
     if session.is_relative_to(repository):
         raise Blocked("Provider sessions must live outside the source checkout.")
     parsed = urlsplit(origin)
-    if (parsed.scheme != "http" or parsed.hostname != "127.0.0.1" or not parsed.port
+    marker = session / "session.json"
+    hostname = app_hostname(private_json(marker) if marker.exists() else {})
+    if (parsed.scheme != "http" or parsed.hostname != hostname or not parsed.port
             or parsed.username or parsed.password or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
-        raise Blocked("App origin must be http://127.0.0.1:<owned-app-port>.")
+        raise Blocked(f"App origin must be http://{hostname}:<owned-app-port>.")
     database = load_database(repository)
     with contextlib.redirect_stdout(io.StringIO()):
         environment = database.local_docker_environment(repository)

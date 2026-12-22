@@ -8,10 +8,14 @@
 	import AuthNotice from './AuthNotice.svelte';
 	import { getPasskey, passkeyRequest, passkeysSupported, type PasskeyRequestOptions } from './passkeyBrowser';
 
-	let { next, disabled = false }: { next: string; disabled?: boolean } = $props();
+	// `busy` is bindable so the page can hold its password form while this sign-in is pending.
+	let {
+		next,
+		disabled = false,
+		busy = $bindable(false)
+	}: { next: string; disabled?: boolean; busy?: boolean } = $props();
 
 	let supported = $state(false);
-	let busy = $state(false);
 	let error = $state('');
 	let button = $state<HTMLButtonElement | null>(null);
 	let active = true;
@@ -30,19 +34,25 @@
 			const started = await passkeyRequest<{ challengeId: string; options: PasskeyRequestOptions }>(
 				'/api/auth/passkey/sign-in/options',
 				'POST',
-				{}
+				{},
+				() => active
 			);
+			// Someone who has left this page gets no prompt and is not moved.
+			if (!active) return;
 			if (!started.ok) {
 				error = started.error;
 				return;
 			}
 			const credential = await getPasskey(started.data.options);
 			if (!credential || !active) return;
-			const finished = await passkeyRequest<{ redirectTo: string }>('/api/auth/passkey/sign-in/verify', 'POST', {
-				challengeId: started.data.challengeId,
-				credential,
-				next
-			});
+			const finished = await passkeyRequest<{ redirectTo: string }>(
+				'/api/auth/passkey/sign-in/verify',
+				'POST',
+				{ challengeId: started.data.challengeId, credential, next },
+				() => active
+			);
+			// An accepted sign-in stands, because its cookies are already set. They stay on the page they chose.
+			if (!active) return;
 			if (!finished.ok) {
 				error = finished.error;
 				return;

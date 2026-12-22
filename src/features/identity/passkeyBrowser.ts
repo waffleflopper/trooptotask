@@ -22,7 +22,9 @@ const UNREACHABLE = 'Could not reach TroopToTask. Check your connection and try 
 export async function passkeyRequest<T>(
 	url: string,
 	method: 'POST' | 'PATCH' | 'DELETE',
-	body: unknown
+	body: unknown,
+	/** False once the view that asked is gone, so a late reply cannot move the person. */
+	isCurrent: () => boolean = () => true
 ): Promise<PasskeyReply<T>> {
 	try {
 		const response = await fetch(url, {
@@ -32,7 +34,7 @@ export async function passkeyRequest<T>(
 		});
 		// A session that ended or was suspended answers with a redirect to the page that explains why.
 		if (response.redirected) {
-			await goto(response.url);
+			if (isCurrent()) await goto(response.url);
 			return { ok: false, status: response.status, error: '' };
 		}
 		const payload = (await response.json()) as T & { error?: unknown; proof?: unknown };

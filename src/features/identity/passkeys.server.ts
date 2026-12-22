@@ -156,6 +156,28 @@ export async function startPasskeySignIn({
 }
 
 /*
+ * Ends a session the app will not keep, at the auth server and in the cookies. setSession can fail
+ * before or after saving, so the request client signs out only if it holds this session. One that
+ * still holds an earlier session keeps it.
+ */
+async function discardSession(
+	supabase: SupabaseClient,
+	provider: ReturnType<typeof detachedAuthClient>,
+	accessToken: string
+): Promise<void> {
+	try {
+		const { data } = await supabase.auth.getSession();
+		if (data.session?.access_token === accessToken) {
+			await supabase.auth.signOut({ scope: 'local' });
+			return;
+		}
+	} catch {
+		// Revoke below even when the request client cannot be read.
+	}
+	await provider.auth.admin.signOut(accessToken, 'local').catch(() => null);
+}
+
+/*
  * The new session is held on a throwaway client until every check has passed, so a refused
  * sign-in never writes a cookie.
  */
@@ -194,31 +216,36 @@ export async function finishPasskeySignIn(
 		return failure.status === 'sign-in-rejected' ? reject() : failure;
 	}
 	const session = data.session;
-	if (!session?.access_token || !session.refresh_token || session.user.id !== data.user?.id) {
-		return { status: 'unavailable' };
+	if (!session?.access_token) return { status: 'unavailable' };
+
+	// The provider has signed them in, so every way out of here except success ends that session.
+	let kept = false;
+	try {
+		if (!session.refresh_token || session.user.id !== data.user?.id) return { status: 'unavailable' };
+
+		const suspended = await readAccountSuspension({ supabase: provider }, session.user.id);
+		if (suspended === true) return await reject();
+		const assurance = await provider.auth.mfa.getAuthenticatorAssuranceLevel(session.access_token);
+		if (suspended !== false || assurance.error) return { status: 'unavailable' };
+
+		const written = await supabase.auth.setSession({
+			access_token: session.access_token,
+			refresh_token: session.refresh_token
+		});
+		if (written.error || written.data.session?.user.id !== session.user.id) return { status: 'unavailable' };
+
+		await auditLog(
+			{ action: 'auth.login_success', resourceType: 'user', details: { email: session.user.email, method: 'passkey' } },
+			{ userId: null }
+		);
+		kept = true;
+		return {
+			status: 'ok',
+			mfaPending: assurance.data.currentLevel === 'aal1' && assurance.data.nextLevel === 'aal2'
+		};
+	} finally {
+		if (!kept) await discardSession(supabase, provider, session.access_token);
 	}
-
-	const suspended = await readAccountSuspension({ supabase: provider }, session.user.id);
-	const assurance = await provider.auth.mfa.getAuthenticatorAssuranceLevel(session.access_token);
-	if (suspended !== false || assurance.error) {
-		await provider.auth.admin.signOut(session.access_token, 'local').catch(() => null);
-		return suspended === true ? reject() : { status: 'unavailable' };
-	}
-
-	const written = await supabase.auth.setSession({
-		access_token: session.access_token,
-		refresh_token: session.refresh_token
-	});
-	if (written.error || written.data.session?.user.id !== session.user.id) return { status: 'unavailable' };
-
-	await auditLog(
-		{ action: 'auth.login_success', resourceType: 'user', details: { email: session.user.email, method: 'passkey' } },
-		{ userId: null }
-	);
-	return {
-		status: 'ok',
-		mfaPending: assurance.data.currentLevel === 'aal1' && assurance.data.nextLevel === 'aal2'
-	};
 }
 
 /* Sessions from an unfinished invite or recovery link have no actor, and neither does one awaiting a code. */

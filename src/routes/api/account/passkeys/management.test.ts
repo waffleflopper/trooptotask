@@ -5,6 +5,7 @@ import { DELETE as remove, PATCH as rename } from './[id]/+server';
 import { POST as start } from './options/+server';
 
 const { audit, limit, passwordProof } = vi.hoisted(() => ({ audit: vi.fn(), limit: vi.fn(), passwordProof: vi.fn() }));
+vi.mock('$env/dynamic/private', () => ({ env: process.env }));
 vi.mock('$lib/audit/index.server', () => ({ auditLog: audit }));
 vi.mock('$lib/server/supabase', () => ({ getAdminClient: () => ({ rpc: limit }) }));
 vi.mock('$features/identity/passwordProof.server', () => ({ verifyPasswordProof: passwordProof }));

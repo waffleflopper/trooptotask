@@ -517,8 +517,9 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
     - Repeat. A second `platform-request … resetTwoFactor identityMfa '{}'` from the operator page returns 409
       `Two-factor is already off for this account.`; the new session and the email count stay as they were.
 
-15. **Passkeys.** Passkeys are off in a default worker: require no Sign in with a passkey button, no Passkeys row, and
-    404 `Passkey sign-in is not turned on.` from `POST /api/auth/passkey/sign-in/options`. Then run
+15. **Passkeys.** Start on a default worker, where passkeys are off: require no Sign in with a passkey button, no
+    Passkeys row, and 404 `Passkey sign-in is not turned on.` from `POST /api/auth/passkey/sign-in/options`. (`restart`
+    keeps `--passkeys`, so for a worker that already has it, `cleanup` and `launch` again.) Then run
     `restart --passkeys` with Supabase CLI 2.103.0 or later first on `PATH`; the app moves to `http://localhost:PORT`.
     A virtual authenticator belongs to one page: `$V passkey add PAGE EXACT_URL` attaches it, `passkey refuse PAGE`
     makes the next prompt fail as a closed one does, `passkey allow PAGE` restores it and `passkey state PAGE` lists
@@ -529,6 +530,8 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
       `$V password PAGE identitySecurity current "CURRENT PASSWORD" 1` and Continue: require `Passkey added.`, one
       discoverable `localhost` credential and focus on Add a passkey. Adding again on the same page reads
       `This device already has a passkey for your account.`
+    - While a prompt or request is pending, Rename, Remove and Add a passkey are disabled, and so is Sign In on the
+      login page during a passkey sign-in. Leaving that page first opens no prompt and does not move the person.
     - Rename, reload and require the new name. `Added …` reads `Not used yet` until the first passkey sign-in.
     - Sign out and choose Sign in with a passkey: the dashboard opens, and `/auth/login?next=/org/ORG_A/personnel`
       lands on Personnel. With `passkey refuse`, the same button leaves the form as it was, with no alert and focus back

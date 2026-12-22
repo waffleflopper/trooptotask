@@ -11,8 +11,11 @@ import { controlCodeFieldTimers } from '$lib/test-support/codeFieldTimers';
 controlCodeFieldTimers();
 vi.mock('$app/forms', () => ({ enhance: () => {} }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }));
-vi.mock('$app/state', () => ({ page: { data: { hasSession: true }, state: {} } }));
+const pageData = vi.hoisted((): Record<string, unknown> => ({ hasSession: true }));
+vi.mock('$app/state', () => ({ page: { data: pageData, state: {} } }));
 afterEach(() => {
+	delete pageData.removesPasskeys;
+	delete pageData.passwordCompletion;
 	cleanup();
 	vi.unstubAllGlobals();
 	vi.clearAllMocks();
@@ -104,3 +107,21 @@ it.each(['security', 'recovery', 'invite'] as const)(
 		expect(finalized).toBe(false);
 	}
 );
+
+it.each([true, false])('says before a reset that passkeys will be removed only if they will: %s', async (removes) => {
+	pageData.removesPasskeys = removes;
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async () => Response.json({ currentLevel: 'aal1', nextLevel: 'aal1' }))
+	);
+	render(Recovery);
+	await screen.findByLabelText(/^New [Pp]assword/);
+	expect(screen.queryByText(/removes your passkeys/) !== null).toBe(removes);
+});
+
+it('does not say only sessions are left while a reset may still have passkeys to remove', async () => {
+	pageData.removesPasskeys = true;
+	pageData.passwordCompletion = 'pending';
+	render(Recovery);
+	expect(await screen.findByText(/passkeys may not be removed yet/)).toBeVisible();
+});

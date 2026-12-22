@@ -76,15 +76,15 @@ async function prompt(request: () => Promise<Credential | null>): Promise<Public
 	}
 }
 
-/** Resolves null when the person closes the prompt. */
-export async function createPasskey(options: PasskeyCreationOptions) {
+/** Resolves null when the person closes the prompt, or `signal` aborts it. */
+export async function createPasskey(options: PasskeyCreationOptions, signal: AbortSignal) {
 	const publicKey = {
 		...options,
 		challenge: toBytes(options.challenge),
 		user: { ...options.user, id: toBytes(options.user.id) },
 		excludeCredentials: withBytes(options.excludeCredentials)
 	} as PublicKeyCredentialCreationOptions;
-	const credential = await prompt(() => navigator.credentials.create({ publicKey }));
+	const credential = await prompt(() => navigator.credentials.create({ publicKey, signal }));
 	if (!credential) return null;
 	const response = credential.response as AuthenticatorAttestationResponse;
 	return {
@@ -99,14 +99,14 @@ export async function createPasskey(options: PasskeyCreationOptions) {
 	};
 }
 
-/** Resolves null when the person closes the prompt. */
-export async function getPasskey(options: PasskeyRequestOptions) {
+/** Resolves null when the person closes the prompt, or `signal` aborts it. */
+export async function getPasskey(options: PasskeyRequestOptions, signal: AbortSignal) {
 	const publicKey = {
 		...options,
 		challenge: toBytes(options.challenge),
 		allowCredentials: withBytes(options.allowCredentials)
 	} as PublicKeyCredentialRequestOptions;
-	const credential = await prompt(() => navigator.credentials.get({ publicKey }));
+	const credential = await prompt(() => navigator.credentials.get({ publicKey, signal }));
 	if (!credential) return null;
 	const response = credential.response as AuthenticatorAssertionResponse;
 	return {

@@ -311,7 +311,11 @@ const SENTENCES: Record<string, Sentence> = {
 	'auth.login_failure': emailed((email) => `Failed sign-in as ${email}`, 'Failed sign-in'),
 	'auth.session_revoke_failed': 'Could not sign out other sessions after a password change',
 	'auth.passkey_added': 'Added a passkey',
-	'auth.passkey_removed': 'Removed a passkey',
+	'auth.passkey_removed': (d) =>
+		str(d, 'method') === 'password_recovery'
+			? `Removed ${amount(d, 'count', 'passkey', 'passkeys')} during a password reset`
+			: 'Removed a passkey',
+	'auth.passkey_removal_failed': 'Could not remove passkeys during a password reset',
 	'security.rate_limit_exceeded': 'Blocked a request over the rate limit',
 	'policy.denied': 'Blocked an action without permission',
 	'personnel.created': (d) => `Added ${subject(d) ?? 'a person'}`,

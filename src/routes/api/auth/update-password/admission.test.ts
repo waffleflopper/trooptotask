@@ -11,6 +11,7 @@ vi.mock('$lib/audit/index.server', () => ({ auditLog: vi.fn() }));
 
 const proofProvider = vi.hoisted(() => ({ auth: {} as Record<string, unknown> }));
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: proofProvider.auth }) }));
+vi.mock('$env/dynamic/private', () => ({ env: {} }));
 import { POST } from './+server';
 
 const NOW = new Date('2026-09-17T12:00:00Z');

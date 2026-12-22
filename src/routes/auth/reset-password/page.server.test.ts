@@ -26,10 +26,12 @@ const attemptStore = vi.hoisted(() => {
 });
 
 vi.mock('$lib/server/supabase', () => ({ getAdminClient: () => ({ rpc: attemptStore.rpc }) }));
+vi.mock('$env/dynamic/private', () => ({ env: process.env }));
 
 import { load } from './+page.server';
 
 beforeEach(() => {
+	vi.stubEnv('PASSKEYS_ENABLED', '');
 	attemptStore.state.row = null;
 	attemptStore.rpc.mockClear();
 });
@@ -91,7 +93,7 @@ it('shows a pending password change to the hook-verified recovery session', asyn
 	completedAttempt('recovery');
 	attemptStore.state.row!.state = 'pending';
 	const request = event('recovery');
-	expect(await load(request as never)).toEqual({ hasSession: true, passwordCompletion: 'pending' });
+	expect(await load(request as never)).toMatchObject({ hasSession: true, passwordCompletion: 'pending' });
 	expect(request.getSession).not.toHaveBeenCalled();
 });
 
@@ -99,33 +101,38 @@ it('restores completed recovery success after the pending marker becomes an admi
 	completedAttempt('recovery');
 	const request = event(null);
 	expect(request.markComplete()).toBe(true);
-	expect(await load(request as never)).toEqual({ hasSession: true, passwordCompletion: 'complete' });
+	expect(await load(request as never)).toMatchObject({ hasSession: true, passwordCompletion: 'complete' });
 	expect(request.getSession).not.toHaveBeenCalled();
 });
 
 it('does not offer reset to an ordinary session, an invite completion, or a forged marker', async () => {
 	completedAttempt('recovery');
 	const ordinary = event(null, 'password');
-	expect(await load(ordinary as never)).toEqual({ hasSession: false, passwordCompletion: null });
+	expect(await load(ordinary as never)).toMatchObject({ hasSession: false, passwordCompletion: null });
 	expect(attemptStore.rpc).not.toHaveBeenCalled();
 
 	completedAttempt('invite');
 	const invite = event(null);
 	expect(invite.markComplete()).toBe(true);
-	expect(await load(invite as never)).toEqual({ hasSession: false, passwordCompletion: null });
+	expect(await load(invite as never)).toMatchObject({ hasSession: false, passwordCompletion: null });
 
 	completedAttempt('recovery');
 	const forged = event(null);
 	forged.forgeMarker();
-	expect(await load(forged as never)).toEqual({ hasSession: false, passwordCompletion: null });
+	expect(await load(forged as never)).toMatchObject({ hasSession: false, passwordCompletion: null });
 });
 
 it('denies a missing or mismatched hook identity before reading an attempt', async () => {
 	const missing = event('recovery');
 	missing.locals.user = null;
-	expect(await load(missing as never)).toEqual({ hasSession: false, passwordCompletion: null });
+	expect(await load(missing as never)).toMatchObject({ hasSession: false, passwordCompletion: null });
 	const mismatch = event('recovery');
 	mismatch.locals.session.user.id = 'different-user';
-	expect(await load(mismatch as never)).toEqual({ hasSession: false, passwordCompletion: null });
+	expect(await load(mismatch as never)).toMatchObject({ hasSession: false, passwordCompletion: null });
 	expect(attemptStore.rpc).not.toHaveBeenCalled();
+});
+
+it.each(['true', ''])('tells the page whether passkeys will be removed, with the switch %j', async (enabled) => {
+	vi.stubEnv('PASSKEYS_ENABLED', enabled);
+	expect(await load(event('recovery') as never)).toMatchObject({ removesPasskeys: enabled === 'true' });
 });

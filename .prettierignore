@@ -26,3 +26,6 @@ plans/*.md
 # Worktrees
 .claude/
 .worktrees/
+
+# Self-contained iOS trial with its own package.json (mobile/README.md)
+mobile/

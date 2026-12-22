@@ -1,0 +1,21 @@
+{
+	"name": "trooptotask-ios-trial",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Trial iOS shell that loads the live TroopToTask site. Not a release.",
+	"engines": {
+		"node": ">=24"
+	},
+	"scripts": {
+		"sync": "cap sync ios",
+		"open": "cap open ios",
+		"doctor": "cap doctor ios"
+	},
+	"dependencies": {
+		"@capacitor/core": "9.2.0",
+		"@capacitor/ios": "9.2.0"
+	},
+	"devDependencies": {
+		"@capacitor/cli": "9.2.0"
+	}
+}

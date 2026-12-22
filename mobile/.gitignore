@@ -1,0 +1,12 @@
+node_modules/
+
+# Signing files and local settings must never be committed
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+*.ipa
+.env*
+xcuserdata/
+DerivedData/
+.DS_Store

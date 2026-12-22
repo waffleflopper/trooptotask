@@ -130,7 +130,9 @@ export const ignores = {
 		'.sandcastle/',
 		'.worktrees/',
 		'.vercel/',
-		'tmp/'
+		'tmp/',
+		// Self-contained iOS trial with its own package.json.
+		'mobile/'
 	]
 };
 

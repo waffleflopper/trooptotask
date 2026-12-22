@@ -1,0 +1,13 @@
+{
+	"appId": "org.trooptotask.trial",
+	"appName": "TroopToTask",
+	"webDir": "www",
+	"server": {
+		"url": "https://trooptotask.org"
+	},
+	"plugins": {
+		"CapacitorCookies": { "disabled": true },
+		"CapacitorHttp": { "disabled": true },
+		"SystemBars": { "disabled": true }
+	}
+}

@@ -47,6 +47,15 @@ person's record.
   rank the catalog lacks follows every catalog rank in both directions. Ranks from every service the Organization has
   turned on share one order: pay grade first, then the catalog's tie-break, then the rank's name.
 - `roster-open`: open a matching person's details.
+- `roster-landscape-header`: on a phone on its side (a coarse pointer, 500px tall or less, 560px wide or more) the roster
+  shows people first. The app header is 44px, holds the page's own toolbar (`A-Z` and `Group`, the search, one `Show`
+  menu, `Display`, `More` and `Add`) where the page title would be, and keeps `Find a person` and `Notifications` at its
+  right. The title block, headcount strip and filter chips are not on screen and not in the accessibility tree twice:
+  the heading stays for a screen reader, and `Show` lists `Everyone`, `Present`, each status and each chip with the
+  same counts and the same `?show=` values. While people are selected their bar takes the toolbar's place as one line,
+  or is one line at the bottom when the header has no room for it. Turning the phone keeps the typed search, its
+  focus and the selection. When selecting hides the toolbar, focus that was in it moves to `Clear selection`;
+  `Escape` or `Clear selection` returns the toolbar and focus to the control it left.
 - `roster-readiness`: a Personnel manager with Calendar view access sees the current saved availability in the person's
   Overview `Next 14 days`.
 - `roster-scope`: a group-scoped member sees only their assigned people and Groups.
@@ -418,6 +427,11 @@ scoped actors retain their baseline grants.
       over `2 hidden`. A longer count wraps instead of pushing the actions out. In all these cases the bar's `scrollWidth`
       equals its `clientWidth`, and the page's `scrollWidth`
       equals the viewport. At 390 dark the bar keeps its chrome border and reads clearly.
+    - Landscape bar: on a phone on its side the bar is one 44px line, `N selected`, `All <M>` while matching People are
+      unselected, `Clear selection`, then `Follow-up for each`, `Add note`, `Set field…`, `Move to Group` and `More actions`
+      (`Export`, `Archive…`) as icons with those accessible names. At 844x390 with 47px side insets it fills the header
+      where the toolbar was and the toolbar is hidden until `Clear selection`; at 667x375 it does not fit there and is the
+      same one line at the bottom, 21px above the window's edge. Capture both, light and dark.
     - Phone bar: under 60rem of roster width the bar is two lines. The first holds `N selected` (with `N hidden` under it), `Select all <M>`
       while matching People are unselected, and `Clear selection`. The second holds `Follow-up`, `Note`, `Field` and `Move` with
       their names under the icons, and a labelled `More` menu with `Export` and `Archive…`. At 390 and 360 it is 98 tall, no

@@ -720,7 +720,7 @@
 		<Sidebar.Inset class="overflow-hidden max-md:overflow-x-clip max-md:overflow-y-visible">
 			<header
 				data-pinned-header
-				class="sticky top-0 z-10 flex h-(--header-height) min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4 max-md:h-[calc(var(--header-height)+var(--safe-top))] max-md:pt-safe pointer-coarse:max-sm:gap-1 pointer-coarse:max-sm:px-2"
+				class="sticky top-0 z-10 flex h-(--header-height) min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4 max-md:h-[calc(var(--header-height)+var(--safe-top))] max-md:pt-safe pointer-coarse:max-sm:gap-1 pointer-coarse:max-sm:px-2 short-touch:gap-1 short-touch:px-2"
 				data-print-chrome
 			>
 				<Sidebar.Trigger class="max-md:hidden" />
@@ -752,7 +752,7 @@
 					</Breadcrumb.List>
 				</Breadcrumb.Root>
 				<PhonePageHeader {orgUrlSegment} />
-				<div class="ml-auto flex items-center gap-1 pointer-coarse:max-sm:gap-0">
+				<div class="ml-auto flex items-center gap-1 pointer-coarse:max-sm:gap-0" data-header-actions>
 					<div class="contents max-md:hidden">{@render actions?.('header')}</div>
 					{#if canSearchPeople}
 						<Button

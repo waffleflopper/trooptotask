@@ -14,7 +14,13 @@
 	import * as Empty from '$lib/components/ui/empty/index.js';
 	import { pageSections, useDataTable } from '$lib/components/ui/data-table';
 	import type { ColumnDef, DataTableGroup, DataTableState } from '$lib/components/ui/data-table';
-	import { WorkspaceToolbar, type WorkspaceToolbarProps } from '$lib/components/patterns/workspace-toolbar';
+	import { HeaderToolbar } from '$lib/components/patterns/header-toolbar';
+	import {
+		WorkspaceToolbar,
+		type ToolbarItem,
+		type WorkspaceToolbarProps
+	} from '$lib/components/patterns/workspace-toolbar';
+	import { IsShortTouch } from '$lib/hooks/is-mobile.svelte';
 	import type { PersonnelPageContext } from '$features/personnel/contexts/PersonnelPageContext.svelte';
 	import type { Personnel } from '../personnel.types';
 	import { personnelRecordHref } from '../personnelRecordHref';
@@ -27,6 +33,7 @@
 		sameRosterFilter,
 		serializeRosterFilter
 	} from '../rosterFilter';
+	import { rosterFilterOfChoice, rosterShowOptions } from '../rosterShowOptions';
 	import { matchesRosterFilter, type RosterFilter } from '../rosterSignals';
 	import { hasSubGroups, type Band } from '../groupTree';
 	import { showSubGroups, showSubGroupsToggle } from '$lib/stores/showSubGroups.svelte';
@@ -58,6 +65,7 @@
 	const ROSTER_PAGE_SIZE = 100;
 	const PAGE_SIZE_KEY = 't2t:personnel-roster-page-size';
 	const peekFits = new MediaQuery('min-width: 1280px', false);
+	const shortTouch = new IsShortTouch();
 	const groupOf = (person: Personnel): string | null => person.groupId;
 	const canViewRoster = $derived(ctx.canViewRoster);
 	const canAddPersonnel = $derived(ctx.canAddPersonnel);
@@ -91,6 +99,8 @@
 	const filterUnavailable = $derived(
 		requestedFilter !== null && (ctx.signals.status === 'failed' || (ctx.signals.status === 'ready' && !rosterFilter))
 	);
+	/** The Show menu names the filter the address asks for while its counts load, before the roster can apply it. */
+	const showMenuFilter = $derived(filterUnavailable ? null : requestedFilter);
 	function shownByFilter(person: Personnel): boolean {
 		if (!rosterFilter) return true;
 		const row = ctx.signalRow(person);
@@ -688,6 +698,44 @@
 		if (stored !== ROSTER_PAGE_SIZE && ROSTER_PAGE_SIZES.some((size) => size === stored)) setPageSize(stored);
 	});
 
+	// What the toolbar needs beside the header's search and bell: its search icon, More and Add, with the rest folded in.
+	const PERSONNEL_TOOLBAR_REM = 16;
+	/** The selection bar on its side: Clear, the count, five 44px actions; and with "All N" beside the count. */
+	const SELECTION_BAR_REM = 26;
+	const SELECTION_BAR_SELECT_ALL_REM = 32;
+
+	// The page's toolbar is hidden while the selection bar takes its place in the header, and a hidden element drops focus
+	// to the page, where Escape no longer reaches the roster. Focus that was in the toolbar moves to the bar, and back.
+	let toolbarFocus: HTMLElement | null = null;
+	const RESTORE_FOCUS_FRAMES = 20;
+	function restoreToolbarFocus(target: HTMLElement, framesLeft = RESTORE_FOCUS_FRAMES) {
+		const active = document.activeElement;
+		if (!target.isConnected || (active && active !== document.body && active !== target)) return;
+		target.focus();
+		if (document.activeElement !== target && framesLeft > 0) {
+			requestAnimationFrame(() => restoreToolbarFocus(target, framesLeft - 1));
+		}
+	}
+	const hasSelection = $derived(selectedPeople.length > 0);
+	$effect(() => {
+		const selected = hasSelection;
+		void tick().then(() => {
+			const active = document.activeElement;
+			if (!selected) {
+				if (toolbarFocus) restoreToolbarFocus(toolbarFocus);
+				toolbarFocus = null;
+			} else if (
+				shortTouch.current &&
+				active instanceof HTMLElement &&
+				active.closest('main [data-header-toolbar]:not([data-selection-bar])') &&
+				document.querySelector('[data-selection-bar][data-header-toolbar="header"]')
+			) {
+				toolbarFocus = active;
+				document.querySelector<HTMLElement>('[data-roster-bulk-bar] [aria-label="Clear selection"]')?.focus();
+			}
+		});
+	});
+
 	const importHref = $derived(ctx.canImportPersonnel ? `/org/${orgUrlSegment}/personnel/import` : null);
 
 	const EMPTY_ROSTER_DESCRIPTIONS = {
@@ -719,9 +767,47 @@
 		onValueChange: setRosterSearch
 	} satisfies NonNullable<WorkspaceToolbarProps['search']>);
 
+	// A phone on its side has no room for the headcount strip and the chip row, so their choices and counts are one Show
+	// menu in the toolbar. The strip and the chips stay in the page, hidden, so turning the phone loses nothing.
+	const showOptions = $derived(
+		shortTouch.current
+			? rosterShowOptions({
+					activeCount: visibleAllActivePersonnel.length,
+					summary: signalSummary,
+					filter: showMenuFilter,
+					statusTypes: ctx.signals.statusTypes,
+					canViewAvailability: ctx.canViewAvailability,
+					expectedChipCount: ctx.expectedChipCount
+				})
+			: null
+	);
+	const landscapeToolbarItems = $derived.by<ToolbarItem[]>(() => [
+		...toolbarItems,
+		...(showOptions
+			? [
+					{
+						kind: 'select',
+						id: 'show-only',
+						label: 'Show',
+						ariaLabel: 'Show only',
+						options: showOptions,
+						value: showMenuFilter ? serializeRosterFilter(showMenuFilter) : '',
+						defaultValue: '',
+						onValueChange: (value) => showFilter(rosterFilterOfChoice(value))
+					} satisfies ToolbarItem
+				]
+			: [])
+	]);
+
 	const toolbarPrimary = $derived.by<WorkspaceToolbarProps['primary']>(() =>
 		canAddPersonnel
-			? { kind: 'action', id: 'add-person', label: 'Add Person', onclick: () => ctx.handleAdd() }
+			? {
+					kind: 'action',
+					id: 'add-person',
+					label: shortTouch.current ? 'Add' : 'Add Person',
+					ariaLabel: shortTouch.current ? 'Add Person' : undefined,
+					onclick: () => ctx.handleAdd()
+				}
 			: undefined
 	);
 </script>
@@ -743,7 +829,7 @@
 	{:else}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
-			class="@container/roster flex max-h-full min-h-0 min-w-0 flex-1 flex-col gap-4 self-start overflow-clip px-6 pt-4 pb-5 max-md:max-h-none max-md:self-stretch max-sm:p-3"
+			class="@container/roster flex max-h-full min-h-0 min-w-0 flex-1 flex-col gap-4 self-start overflow-clip px-6 pt-4 pb-5 max-md:max-h-none max-md:self-stretch max-sm:p-3 short-touch:@container-normal short-touch:gap-1 short-touch:px-3 short-touch:pt-1"
 			onkeydown={handleRosterKeydown}
 		>
 			<PersonnelRosterHeader
@@ -757,12 +843,14 @@
 				onToggleFilter={toggleFilter}
 			/>
 
-			<WorkspaceToolbar
-				ariaLabel="Personnel controls"
-				items={toolbarItems}
-				search={toolbarSearch}
-				primary={toolbarPrimary}
-			/>
+			<HeaderToolbar needsRem={PERSONNEL_TOOLBAR_REM}>
+				<WorkspaceToolbar
+					ariaLabel="Personnel controls"
+					items={shortTouch.current ? landscapeToolbarItems : toolbarItems}
+					search={toolbarSearch}
+					primary={toolbarPrimary}
+				/>
+			</HeaderToolbar>
 
 			<PersonnelFilterChips
 				summary={signalSummary}
@@ -909,18 +997,25 @@
 					class="pointer-events-none sticky bottom-4 z-20 flex justify-center max-md:bottom-[calc(--spacing(4)+var(--safe-bottom)+var(--tab-bar-height))] max-sm:max-md:bottom-[calc(--spacing(3)+var(--safe-bottom)+var(--tab-bar-height))]"
 				>
 					<div class="pointer-events-auto max-w-full">
-						<PersonnelBulkBar
-							{ctx}
-							people={selectedPeople}
-							hidden={hiddenSelected}
-							selectAll={selectAllMatching}
-							onselectall={() => selection.only(matchingIds)}
-							oncompose={composeForSelection}
-							onclear={() => selection.clear()}
-							onarchived={handleArchived}
-							onrestored={handleRestored}
-							isCurrent={(startedFor) => active && orgId === startedFor}
-						/>
+						<!-- On its side the bar takes the header's place from the toolbar, which stays in the page, hidden, for as long as
+						     people are selected. Without room for it in the header it is at the bottom, on one line where that fits. -->
+						<HeaderToolbar
+							needsRem={selectAllMatching ? SELECTION_BAR_SELECT_ALL_REM : SELECTION_BAR_REM}
+							data-selection-bar
+						>
+							<PersonnelBulkBar
+								{ctx}
+								people={selectedPeople}
+								hidden={hiddenSelected}
+								selectAll={selectAllMatching}
+								onselectall={() => selection.only(matchingIds)}
+								oncompose={composeForSelection}
+								onclear={() => selection.clear()}
+								onarchived={handleArchived}
+								onrestored={handleRestored}
+								isCurrent={(startedFor) => active && orgId === startedFor}
+							/>
+						</HeaderToolbar>
 					</div>
 				</div>
 			{/if}

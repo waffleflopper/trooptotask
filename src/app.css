@@ -300,6 +300,134 @@
 	}
 }
 
+/* A phone on its side: the header is one 44px control and its line. Settings, Events & Taskings, the Duty planner and a
+   person's record keep their phone title and back link in it. */
+@variant short-touch {
+	:root {
+		--header-height: calc(2.75rem + 1px);
+	}
+}
+
+/* HeaderToolbar. Upright and on a desktop its host adds nothing, so the page lays out as it always has. On a phone on
+   its side the host is the page's own toolbar, still in the page's DOM and tab order. It is drawn over the header where
+   the phone title would be (`header`), or left in the page as one line under the header, with no box, when the header
+   has no room for it (`line`; it wraps only where the controls truly do not fit). `auto` is what the server sends for a
+   toolbar that needs a lot of room, which the browser has not measured yet: the header from 46.5rem up, where the
+   narrowest header that fits it still has room even with a notch on each side, and the line below that.
+   The header lets pointer events through where it is empty, because the toolbar sits under it in paint order: the
+   page is an isolated stacking context that the sticky header, one layer above, outranks. */
+[data-header-toolbar] {
+	display: contents;
+}
+
+/* The toolbar over the header. */
+@utility header-toolbar-over-header {
+	position: fixed;
+	z-index: 20;
+	top: 0;
+	right: var(--safe-right);
+	left: calc(var(--safe-left) + var(--nav-rail-width));
+	flex-wrap: nowrap;
+	height: calc(var(--header-height) + var(--safe-top));
+	padding: var(--safe-top) var(--header-toolbar-right, 6.5rem) 0 var(--header-toolbar-left, 0.5rem);
+	background: var(--background);
+	border-bottom: 1px solid var(--border);
+	/* Whatever leads the page's toolbar (Calendar's period controls) keeps its size; the toolbar takes the rest. Until
+	   it has measured itself it holds every control, which must not be drawn over the header's search and bell. */
+	& > :is([data-slot='workspace-toolbar'], [data-header-toolbar-fill]) {
+		flex: 1 1 0;
+		min-width: 0;
+		overflow: clip;
+		overflow-clip-margin: 0.25rem;
+	}
+	& > [data-header-toolbar-lead] {
+		flex: none;
+		max-width: none;
+	}
+	& [data-slot='workspace-toolbar'] {
+		padding: 0 0.25rem;
+	}
+}
+
+/* The header gives way to a toolbar drawn over it. */
+@utility header-under-toolbar {
+	background: transparent;
+	border-color: transparent;
+	pointer-events: none;
+	& [data-header-actions] {
+		pointer-events: auto;
+	}
+	& :is([data-phone-title], [data-phone-back]) {
+		display: none;
+	}
+}
+
+@variant short-touch {
+	/* One line on the page unless it is placed over the header. The toolbar goes under its lead (Calendar's period
+	   controls) only when it would get less than 12.5rem: room for the search icon, More and a primary button, which
+	   must never be clipped. */
+	[data-header-toolbar] {
+		box-sizing: border-box;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem;
+		min-width: 0;
+		flex-shrink: 0;
+		/* The search field asks for 8rem here, not 10: a field that shows two words beats an icon. */
+		--toolbar-search-min: 8rem;
+	}
+
+	[data-header-toolbar] > :is([data-slot='workspace-toolbar'], [data-header-toolbar-fill]) {
+		flex: 1 1 12.5rem;
+		min-width: min(12.5rem, 100%);
+	}
+
+	[data-header-toolbar] > [data-header-toolbar-lead] {
+		flex: 0 1 auto;
+		max-width: 100%;
+	}
+
+	/* Until the toolbar has measured itself it holds every control, and it would show them before it folds some away. */
+	[data-header-toolbar] [data-slot='workspace-toolbar'][data-toolbar-ready='false'] {
+		visibility: hidden;
+	}
+
+	[data-header-toolbar] [data-slot='workspace-toolbar'] {
+		padding: 0;
+		background: transparent;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	[data-header-toolbar='header'] {
+		@apply header-toolbar-over-header;
+	}
+
+	/* People are selected and their bar is in the header: the page's toolbar is under it, out of reach and out of the tab
+	   order, until the selection is cleared. */
+	main:has([data-header-toolbar='header'][data-selection-bar]) [data-header-toolbar]:not([data-selection-bar]) {
+		visibility: hidden;
+	}
+
+	[data-pinned-header]:has(~ main [data-header-toolbar='header']) {
+		@apply header-under-toolbar;
+	}
+}
+
+@variant short-touch {
+	@media (width >= 46.5rem) {
+		[data-header-toolbar='auto'] {
+			@apply header-toolbar-over-header;
+		}
+
+		[data-pinned-header]:has(~ main [data-header-toolbar='auto']) {
+			@apply header-under-toolbar;
+		}
+	}
+}
+
 @utility pt-safe {
 	padding-top: var(--safe-top);
 }

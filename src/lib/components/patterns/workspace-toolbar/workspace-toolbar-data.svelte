@@ -434,7 +434,7 @@
 		{#if live}
 			<Select.Content>
 				{#each item.options as option (option.value)}
-					<Select.Item value={option.value} label={option.label} />
+					<Select.Item value={option.value} label={option.label} disabled={option.disabled} />
 				{/each}
 			</Select.Content>
 		{/if}
@@ -526,7 +526,9 @@
 			{/if}
 		</div>
 	{:else}
-		<div class={cn('flex min-w-40 flex-1', searchMode !== 'open' && !searchOwnRow && 'max-w-80')}>
+		<div
+			class={cn('flex min-w-(--toolbar-search-min,10rem) flex-1', searchMode !== 'open' && !searchOwnRow && 'max-w-80')}
+		>
 			<InputGroup.Root>
 				<InputGroup.Addon>
 					<SearchIcon aria-hidden="true" />
@@ -646,7 +648,11 @@
 				</div>
 			{/each}
 			{#if rowSearch}
-				<div data-toolbar-search-measure="field" class="flex w-40 shrink-0" {@attach measure()}>
+				<div
+					data-toolbar-search-measure="field"
+					class="flex w-(--toolbar-search-min,10rem) shrink-0"
+					{@attach measure()}
+				>
 					<InputGroup.Root>
 						<InputGroup.Addon>
 							<SearchIcon aria-hidden="true" />

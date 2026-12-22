@@ -3,6 +3,7 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { Toggle } from '$lib/components/ui/toggle';
 	import { chipOf } from '../../rosterFilter';
+	import { ROSTER_CHIP_LABELS } from '../../rosterShowOptions';
 	import type { RosterChip, RosterFilter, SummaryState } from '../../rosterSignals';
 
 	interface Props {
@@ -14,14 +15,6 @@
 
 	let { summary, expectedCount, filter, onToggle }: Props = $props();
 
-	const CHIP_LABELS: Record<RosterChip, string> = {
-		expired: 'Expired or missing',
-		expiring: 'Expiring ≤ 30d',
-		'follow-ups': 'Overdue follow-ups',
-		'not-present': 'Not present',
-		losses: 'ETS/PCS ≤ 90d',
-		counseling: 'Counseling due'
-	};
 	const CHIP_DOTS: Partial<Record<RosterChip, string>> = {
 		expired: 'bg-destructive-text',
 		expiring: 'bg-accent',
@@ -35,7 +28,8 @@
 </script>
 
 {#if visible}
-	<div class="flex min-w-0 items-center gap-2">
+	<!-- A phone on its side has these choices in the toolbar's Show menu. -->
+	<div class="flex min-w-0 items-center gap-2 short-touch:hidden">
 		<span class="shrink-0 pr-1 eyebrow">Show only</span>
 		<!-- Scrolls inside itself at narrow widths; the padding keeps each chip's focus ring from being clipped. -->
 		<div
@@ -61,7 +55,7 @@
 						{#if CHIP_DOTS[chip]}
 							<span class="size-1.75 shrink-0 rounded-full {CHIP_DOTS[chip]}" aria-hidden="true"></span>
 						{/if}
-						{CHIP_LABELS[chip]}
+						{ROSTER_CHIP_LABELS[chip]}
 						<span class={['font-mono text-xs tabular-nums', active ? 'text-background/75' : 'text-muted-foreground']}
 							>{people}</span
 						>

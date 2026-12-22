@@ -34,10 +34,13 @@
 		onAnchorChange: (anchor: Date) => void;
 		onToday?: () => void;
 		disabled?: boolean;
+		/** A second copy of the controls for the header of a phone on its side: the short title, and no test ids, because the
+		 *  copy in the page is still there. */
+		compact?: boolean;
 		layout: Snippet<[PeriodControls]>;
 	}
 
-	let { view, anchor, onAnchorChange, onToday, disabled = false, layout }: Props = $props();
+	let { view, anchor, onAnchorChange, onToday, disabled = false, compact = false, layout }: Props = $props();
 
 	const period = $derived(calendarPeriod(anchor, view));
 
@@ -46,7 +49,7 @@
 	let pickerTrigger = $state<HTMLElement | null>(null);
 	let pickerPosition = $state({ left: 0, top: 0 });
 	const pickerAttributes = $derived({
-		'data-testid': TITLE_TEST_IDS[view],
+		'data-testid': compact ? undefined : TITLE_TEST_IDS[view],
 		disabled,
 		'aria-expanded': pickerOpen,
 		'aria-haspopup': 'dialog' as const,
@@ -83,7 +86,12 @@
 {#snippet monthPicker(style: MonthPickerStyle = {})}
 	{#if style.look === 'toolbar'}
 		<Button bind:ref={pickerTrigger} variant="outline" size="sm" {...pickerAttributes}>
-			{period.title}
+			{#if compact}
+				<span aria-hidden="true">{period.shortTitle}</span>
+				<span class="sr-only">{period.title}</span>
+			{:else}
+				{period.title}
+			{/if}
 		</Button>
 	{:else}
 		<Button bind:ref={pickerTrigger} variant="ghost" size="none" class="-mx-2 h-auto" {...pickerAttributes}>

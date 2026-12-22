@@ -45,7 +45,8 @@ Every PR that changes a screen carries before and after screenshots.
 - `body` already carries the side insets, so content in the normal flow needs nothing. A `fixed` element does.
 - On a phone on its side the tab bar is a rail on the left edge, and it scrolls and keeps the current tab in view when the screen is too short for all five. `--tab-bar-height` is then 0 and `--nav-rail-width` is the rail's width without its inset. A `fixed` element that sits at the left edge adds `var(--safe-left)` and `var(--nav-rail-width)`. One at the bottom adds `var(--tab-bar-height)`, which is 0 beside the rail.
 - Read the insets from `--safe-*`, never `env()` directly. Desktop and headless Chromium report 0 for `env()`, so a check there sets the property, for example `--safe-bottom: 34px` on `<html>`.
-- `--header-height` in `src/app.css` is the app header's height.
+- `--header-height` in `src/app.css` is the app header's height. A phone on its side shortens it to one 44px control and its line.
+- On Personnel, Calendar and Training a phone on its side puts the page's own toolbar in that header where the title would be. Wrap the toolbar in `HeaderToolbar` and give it the room it needs in rem; do not move it with script and do not render a second copy. Whatever must not flash is hidden with `short-touch:hidden` or `short-touch:sr-only`, not with a script that runs after the page shows. The toolbar itself stays hidden until it has measured which controls fit.
 - The browser bar color (`theme-color`) follows the app theme. A page with a dark top in both themes marks that element `data-dark-top`, as the public nav, the sign-in header and the phone admin header do. A hidden element does not count.
 
 ## Touch sizes

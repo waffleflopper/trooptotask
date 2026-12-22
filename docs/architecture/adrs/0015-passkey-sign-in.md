@@ -24,13 +24,13 @@ A password reset from a recovery link removes every passkey on the account and s
 
 The order is sign out the other sessions, list the passkeys, delete them, and sign out again. The reset completes only when a list read after a sign-out is empty, with three passes at most.
 
-- Sessions go first. On auth server 2.189.0 a signed-out session's unexpired access token is refused at passkey registration, both start and verify, including a challenge started before the sign-out (`403 session_not_found`). Nobody signed out this way can add a passkey after the list is read.
+- Sessions go first. On auth server 2.189.0 a signed-out session's unexpired access token is refused at passkey registration, both start and verify, including a challenge started before the sign-out (`403 session_not_found`). One gap is left that the app cannot close: a registration that passed that check, then stalled inside the auth server until after the last list, still saves. It took a forced database lock to reproduce, and 184 timed races without one left no passkey behind.
 - A second sign-out follows a removal. A passkey can sign in until it is deleted, and that new session could add another one.
 - Signing out does not reach the Supabase Data API. The app and the auth API refuse a signed-out access token, but a direct Data API call with it still reads until the token expires. Password reset has always had this limit.
 
 If a sign-out or a removal fails, the password has changed but the reset stays pending, and the reset page offers Finish password update. Passkeys that were not removed still work until it finishes. The pending attempt belongs to that recovery session and expires with its access token, after one hour. A new reset link cannot start another update before then, and the next one after that removes what is left.
 
-Turn passkeys on in Supabase before setting `PASSKEYS_ENABLED=true`. With the switch on and passkeys off in Supabase, the list fails and no recovery reset can finish.
+Turn passkeys on in Supabase before setting `PASSKEYS_ENABLED=true`. With the switch on and passkeys off in Supabase, the list fails and every recovery reset stays pending, although the new password works. Do not skip that error: a saved passkey would work again once passkeys are back on in Supabase.
 
 ## Turning the switch off
 

@@ -275,6 +275,23 @@ it('accepts a passkey that was already removed by the time it is deleted', async
 	expect(h.account.passkeys).toEqual(new Set());
 });
 
+it('records the passkeys that were removed before a later removal failed', async () => {
+	const h = withPasskeys();
+	h.passkey.delete.mockImplementationOnce(async ({ passkeyId }) => {
+		h.account.passkeys.delete(passkeyId);
+		h.passkey.delete.mockResolvedValueOnce({ error: { status: 500 } });
+		return { error: null };
+	});
+	expect((await POST(h.event())).status).toBe(202);
+	expect(audited()).toEqual([
+		expect.objectContaining({
+			action: 'auth.passkey_removed',
+			details: { method: 'password_recovery', count: 1 }
+		}),
+		expect.objectContaining({ action: 'auth.passkey_removal_failed' })
+	]);
+});
+
 it.each([
 	{
 		failure: 'the list cannot be read',

@@ -12,6 +12,9 @@ covers:
   - src/routes/org/[orgId]/account/+page.server.ts
   - src/hooks.server.ts
   - src/features/identity/SecurityPage.svelte
+  - src/features/identity/Passkey*.svelte
+  - src/features/identity/passkey*.ts
+  - src/routes/api/account/passkeys/**
   - src/features/identity/accountSecurity*.ts
   - src/features/identity/mfa*.ts
   - src/features/identity/passwordRecoveryRequest.server.ts
@@ -57,6 +60,11 @@ suspension screen.
   setup (`/auth/mfa-setup`) then removes it. Without a verified factor the account menu offers Turn on two-factor, which
   follows each change without a reload. Its inline authenticator challenge for a session lacking the second factor has
   no normal-use route (step 8).
+- `passkeys`: with passkeys turned on, Sign-in & security adds, renames and removes passkeys, and Sign In offers
+  Sign in with a passkey. Adding and removing ask for the current password, or an authenticator code with two-factor on.
+  A verified authenticator is still asked for its code after a passkey sign-in. Closing the prompt is not an error.
+  Suspended accounts and recovery or invite sessions are refused. With the switch off, neither control renders
+  (step 15).
 - `platform-two-factor-reset`: a platform operator opens a member's person page and runs `Reset two-factor` after a
   confirmation. The member's sessions end, their factor is removed, they are emailed and the reset is audited. The member
   then signs in with the password alone and finds Turn on two-factor in the account menu. Only an operator may run it
@@ -508,6 +516,34 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
       item is a row in More).
     - Repeat. A second `platform-request … resetTwoFactor identityMfa '{}'` from the operator page returns 409
       `Two-factor is already off for this account.`; the new session and the email count stay as they were.
+
+15. **Passkeys.** Passkeys are off in a default worker: require no Sign in with a passkey button, no Passkeys row, and
+    404 `Passkey sign-in is not turned on.` from `POST /api/auth/passkey/sign-in/options`. Then run
+    `restart --passkeys` with Supabase CLI 2.103.0 or later first on `PATH`; the app moves to `http://localhost:PORT`.
+    A virtual authenticator belongs to one page: `$V passkey add PAGE EXACT_URL` attaches it, `passkey refuse PAGE`
+    makes the next prompt fail as a closed one does, `passkey allow PAGE` restores it and `passkey state PAGE` lists
+    its credentials without keys. Keep the whole journey on that page.
+    - Add. `$V actor --form identitySecurity dashboard` (before step 8 gives it a factor), open Sign-in & security and
+      attach the authenticator. Add a passkey focuses Current password. A wrong value shows
+      `Current password is incorrect` on the field and creates no credential. Fill it with
+      `$V password PAGE identitySecurity current "CURRENT PASSWORD" 1` and Continue: require `Passkey added.`, one
+      discoverable `localhost` credential and focus on Add a passkey. Adding again on the same page reads
+      `This device already has a passkey for your account.`
+    - Rename, reload and require the new name. `Added …` reads `Not used yet` until the first passkey sign-in.
+    - Sign out and choose Sign in with a passkey: the dashboard opens, and `/auth/login?next=/org/ORG_A/personnel`
+      lands on Personnel. With `passkey refuse`, the same button leaves the form as it was, with no alert and focus back
+      on the button. Sign in with the password, then `passkey allow`. During Add, a refused prompt keeps the proof and
+      offers Try again.
+    - Remove asks for the password again. Reload and require `No passkeys yet`. The authenticator still holds the old
+      credential, so the passkey button now reads `That passkey didn't work. Sign in with your password instead.`
+    - Two-factor. `$V actor --form identityMfa dashboard`, finish the challenge with `mfa-code`, attach an
+      authenticator to the page and add a passkey: the proof is Authenticator code. Sign out and sign in with the
+      passkey: require `/auth/mfa-verify`, and that `/org/ORG_A/personnel` returns there until `mfa-code` passes.
+    - Refusals. On a recovery link's Reset Password page, `evaluate_script` a `POST /api/account/passkeys/options` with
+      body `{}` and `redirect: 'manual'`: it must redirect (a signed-in page answers 400 asking for proof). A suspended
+      account that already holds a passkey gets the same alert as a removed one, and `session-count` reads 0.
+    - Layout. The row and both forms at 390x844, 844x390 and 1280x800, and at 200% text (`<html>` font size `200%`),
+      clip nothing.
 
 Record provider-visible effects (Access Request rows, factor status through the Security page, suspension) separately
 from visible UI. Owned worker cleanup discards the changed identity accounts.

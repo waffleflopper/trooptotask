@@ -226,10 +226,15 @@ export function cleanEnvironment() {
 	);
 }
 export function launchOptions(args) {
-	if (args.length === 0) return {};
-	const [flag, timeZone, ...rest] = args;
+	const options = args.includes('--passkeys') ? { passkeys: true } : {};
+	const others = args.filter((arg) => arg !== '--passkeys');
+	if (others.length === 0) return options;
+	const [flag, timeZone, ...rest] = others;
 	if (flag !== '--browser-timezone' || rest.length)
-		throw new Blocked('ARGUMENTS', 'launch/restart accept only --browser-timezone <IANA> and --worker 1|2.');
+		throw new Blocked(
+			'ARGUMENTS',
+			'launch/restart accept only --passkeys, --browser-timezone <IANA> and --worker 1|2.'
+		);
 	if (!/^[A-Za-z][A-Za-z0-9_+\-/]{0,63}$/.test(timeZone ?? ''))
 		throw new Blocked('BROWSER_TIMEZONE', 'Name an IANA time zone, for example Pacific/Kiritimati.');
 	try {
@@ -237,11 +242,13 @@ export function launchOptions(args) {
 	} catch {
 		throw new Blocked('BROWSER_TIMEZONE', `Unknown IANA time zone ${timeZone}.`);
 	}
-	return { browserTimeZone: timeZone };
+	return { ...options, browserTimeZone: timeZone };
 }
 export function restartOptions(args, previous) {
-	if (args.length || !previous?.browserTimeZone) return launchOptions(args);
-	return launchOptions(['--browser-timezone', previous.browserTimeZone]);
+	const kept = previous?.passkeys ? ['--passkeys'] : [];
+	if (previous?.browserTimeZone && !args.includes('--browser-timezone'))
+		kept.push('--browser-timezone', previous.browserTimeZone);
+	return launchOptions([...args, ...kept]);
 }
 export function browserEnvironment(browserTimeZone) {
 	return browserTimeZone ? { ...cleanEnvironment(), TZ: browserTimeZone } : cleanEnvironment();

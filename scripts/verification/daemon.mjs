@@ -36,6 +36,7 @@ import { driver, assertOwnedNavigation, assertRecordingPath, textContent } from 
 import { openCapturedLink } from './outbound-controls.mjs';
 import { capturePrint } from './print-capture.mjs';
 import { pointerDrag } from './pointer-drag.mjs';
+import { virtualAuthenticator } from './virtual-authenticator.mjs';
 import { sessionPage } from './provider-session.mjs';
 import { performanceArguments, runPerformance } from './performance.mjs';
 
@@ -352,7 +353,19 @@ async function rebuild() {
 	return { status: 'PASS', rebuilt: true, candidate: state.candidate, changed: changed.slice(0, 20), reloaded };
 }
 
+// Older CLIs do not pass the passkey settings to the local auth server.
+async function assertPasskeyProvider() {
+	const version = (await execute('supabase', ['--version'], { env: cleanEnvironment() })).stdout.trim();
+	const [major, minor] = version.split('.').map(Number);
+	if (!(major > 2 || (major === 2 && minor >= 103)))
+		throw new Blocked(
+			'PASSKEY_CLI',
+			`launch --passkeys needs Supabase CLI 2.103.0 or later first on PATH; found ${version}.`
+		);
+}
+
 try {
+	if (state.passkeys) await assertPasskeyProvider();
 	state.browser = await browser(true);
 	state.recording = await recording();
 	continuing();
@@ -365,6 +378,8 @@ try {
 	await writeJSON(path.join(session, 'session.json'), state);
 	await environment('create', session, state.origin);
 	continuing();
+	// WebAuthn refuses an IP address as relying party, so a passkey worker browses the same app as localhost.
+	if (state.passkeys) state.origin = `http://localhost:${port.port}`;
 	const provider = await readJSON(path.join(session, 'provider.json'));
 	ownedOrigins = [new URL(state.origin).origin, new URL(provider.API_URL).origin];
 	const fixture = await seed(session);
@@ -396,7 +411,8 @@ try {
 		PUBLIC_SITE_URL: '',
 		APP_PUBLIC_ORIGIN_ALLOWLIST: '',
 		NODE_ENV: 'production',
-		TZ: 'UTC'
+		TZ: 'UTC',
+		...(state.passkeys ? { PASSKEYS_ENABLED: 'true' } : {})
 	};
 	await port.release();
 	port = undefined;
@@ -409,6 +425,8 @@ try {
 			'--headless',
 			'--experimentalStructuredContent',
 			'--chrome-arg=--remote-debugging-port=0',
+			// The app listens on 127.0.0.1 only, so localhost must never resolve to another listener on ::1.
+			...(state.passkeys ? ['--chrome-arg=--host-resolver-rules=MAP localhost 127.0.0.1'] : []),
 			`--executablePath=${state.browser.executable}`,
 			`--userDataDir=${path.join(session, 'chrome-profile')}`,
 			'--no-usage-statistics',
@@ -534,6 +552,9 @@ try {
 									break;
 								case 'print-capture':
 									result = await capturePrint({ state, session, input, call });
+									break;
+								case 'passkey-authenticator':
+									result = await virtualAuthenticator({ state, session, input, call });
 									break;
 								case 'pointer-drag':
 									result = await pointerDrag({ state, session, input, call });

@@ -477,6 +477,13 @@ def verification_auth_config(config, origin):
     config["auth"]["additional_redirect_urls"] = [origin]
     config["auth"]["mfa"]["totp"]["enroll_enabled"] = True
     config["auth"]["mfa"]["totp"]["verify_enabled"] = True
+    # WebAuthn refuses an IP address as relying party, so passkey journeys browse the same app as localhost.
+    config["auth"]["passkey"] = {"enabled": True}
+    config["auth"]["webauthn"] = {
+        "rp_display_name": "TroopToTask verification",
+        "rp_id": "localhost",
+        "rp_origins": [f"http://localhost:{urlsplit(origin).port}"],
+    }
     return config
 
 

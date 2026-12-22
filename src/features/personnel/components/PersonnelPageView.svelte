@@ -702,6 +702,36 @@
 	const SELECTION_BAR_REM = 26;
 	const SELECTION_BAR_SELECT_ALL_REM = 32;
 
+	// The page's toolbar is hidden while the selection bar takes its place in the header, and a hidden element drops focus
+	// to the page, where Escape no longer reaches the roster. Focus that was in the toolbar moves to the bar, and back.
+	let toolbarFocus: HTMLElement | null = null;
+	const RESTORE_FOCUS_FRAMES = 20;
+	function restoreToolbarFocus(target: HTMLElement, framesLeft = RESTORE_FOCUS_FRAMES) {
+		const active = document.activeElement;
+		if (!target.isConnected || (active && active !== document.body && active !== target)) return;
+		target.focus();
+		if (document.activeElement !== target && framesLeft > 0) {
+			requestAnimationFrame(() => restoreToolbarFocus(target, framesLeft - 1));
+		}
+	}
+	$effect(() => {
+		const selected = selectedPeople.length > 0;
+		void tick().then(() => {
+			const active = document.activeElement;
+			if (!selected) {
+				if (toolbarFocus) restoreToolbarFocus(toolbarFocus);
+				toolbarFocus = null;
+			} else if (
+				active instanceof HTMLElement &&
+				active.closest('main [data-header-toolbar]:not([data-selection-bar])') &&
+				document.querySelector('[data-selection-bar][data-header-toolbar="header"]')
+			) {
+				toolbarFocus = active;
+				document.querySelector<HTMLElement>('[data-roster-bulk-bar] [aria-label="Clear selection"]')?.focus();
+			}
+		});
+	});
+
 	const importHref = $derived(ctx.canImportPersonnel ? `/org/${orgUrlSegment}/personnel/import` : null);
 
 	const EMPTY_ROSTER_DESCRIPTIONS = {

@@ -521,7 +521,8 @@
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 	{/if}
-	<span class="h-5.5 w-px shrink-0 bg-border short-touch:mx-1 @max-[60rem]/roster:hidden" aria-hidden="true"></span>
+	<!-- The wide bar's second Clear is after this line. On a phone's side the first one, in the top row, is the only one. -->
+	<span class="h-5.5 w-px shrink-0 bg-border short-touch:hidden @max-[60rem]/roster:hidden" aria-hidden="true"></span>
 	<Button
 		type="button"
 		variant="ghost"

@@ -73,8 +73,10 @@ month and long-range views.
 - `calendar-landscape-header`: on a phone on its side the Calendar's period controls and toolbar are one line in the
   44px app header: a short period (`Dec 2026`, `14 – 20 Dec`, `Dec – Feb`), previous, next, `Today`, a view menu,
   search, `More` and `Bulk` (`Bulk Status` to a screen reader). The search folds to an icon when there is no room.
-  When the header's free width is under 35.25rem (740x360 and 667x375 with side insets) the controls stay in the page, in
-  one or two lines under the header, and `Bulk` is never hidden. The title block is not on screen, and its heading stays for
+  When the header's free width is under 35.25rem (740x360 and 667x375, with or without side insets) the controls stay in
+  the page as one line under the header, with no box and the `Group` filter inside `More`, in all four views, and `Bulk`
+  is never clipped or covered. Two lines are only for controls that truly do not fit, such as 200% text or 667x375 with
+  an invented 47px inset on each side. The title block is not on screen, and its heading stays for
   a screen reader.
 - `calendar-phone-scroll`: on a phone, upright or sideways, swipes on `Month`, `Week` and `3-Month` scroll the title and
   toolbar away first (upright, and sideways when the controls did not fit the header; in the header they stay). The grid then fills the screen under the app header and scrolls by itself, with its date row and

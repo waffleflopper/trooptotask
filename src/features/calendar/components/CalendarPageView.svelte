@@ -544,10 +544,10 @@
 			]}
 		>
 			<section
-				class="flex h-full w-full flex-col gap-3 overflow-hidden max-md:min-w-0 max-md:overflow-visible sm:gap-4"
+				class="flex h-full w-full flex-col gap-3 overflow-hidden max-md:min-w-0 max-md:overflow-visible short-touch:gap-1 sm:gap-4"
 			>
 				<!-- A phone on its side swaps this block for the header controls below; its heading stays for a screen reader. -->
-				<h1 class="hidden short-touch:block"><span class="sr-only">Calendar</span></h1>
+				<h1 class="hidden short-touch:sr-only short-touch:block">Calendar</h1>
 				<div class="contents short-touch:hidden">
 					<CalendarTitleRow
 						view={ctx.viewMode}

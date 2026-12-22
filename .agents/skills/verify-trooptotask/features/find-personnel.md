@@ -54,7 +54,8 @@ person's record.
   the heading stays for a screen reader, and `Show` lists `Everyone`, `Present`, each status and each chip with the
   same counts and the same `?show=` values. While people are selected their bar takes the toolbar's place as one line,
   or is one line at the bottom when the header has no room for it. Turning the phone keeps the typed search, its
-  focus and the selection.
+  focus and the selection. When selecting hides the toolbar, focus that was in it moves to `Clear selection`;
+  `Escape` or `Clear selection` returns the toolbar and focus to the control it left.
 - `roster-readiness`: a Personnel manager with Calendar view access sees the current saved availability in the person's
   Overview `Next 14 days`.
 - `roster-scope`: a group-scoped member sees only their assigned people and Groups.

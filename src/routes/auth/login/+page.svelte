@@ -5,6 +5,7 @@
 	import AuthNotice from '$features/identity/AuthNotice.svelte';
 	import AuthPasswordToggle from '$features/identity/AuthPasswordToggle.svelte';
 	import AuthShell from '$features/identity/AuthShell.svelte';
+	import PasskeySignIn from '$features/identity/PasskeySignIn.svelte';
 	import { onDestroy } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -13,6 +14,7 @@
 
 	let { form, data } = $props();
 	let loading = $state(false);
+	let passkeyBusy = $state(false);
 	let showPassword = $state(false);
 	let transportError = $state('');
 	let active = true;
@@ -58,7 +60,12 @@
 		{/if}
 
 		{#if data.reauth}
-			<AuthNotice tone="info" message="Re-enter your password to confirm your identity and continue." />
+			<AuthNotice
+				tone="info"
+				message={data.passkeys
+					? 'Sign in again with your password or passkey to confirm your identity and continue.'
+					: 'Re-enter your password to confirm your identity and continue.'}
+			/>
 		{/if}
 
 		{#if transportError || form?.error}
@@ -69,7 +76,7 @@
 			method="POST"
 			action="?/login"
 			use:enhance={({ cancel, submitter }) => {
-				if (loading) {
+				if (loading || passkeyBusy) {
 					cancel();
 					return;
 				}
@@ -133,10 +140,14 @@
 				size="lg"
 				type="submit"
 				class="w-full"
-				disabled={loading}
+				disabled={loading || passkeyBusy}
 				aria-busy={loading || undefined}
 				>{#if loading}<Spinner />Signing In...{:else}Sign In{/if}</Button
 			>
 		</form>
+
+		{#if data.passkeys}
+			<PasskeySignIn next={carriedNext} disabled={loading} bind:busy={passkeyBusy} />
+		{/if}
 	</div>
 </AuthShell>

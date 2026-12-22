@@ -484,10 +484,12 @@ class VerificationAuthConfigTests(unittest.TestCase):
         self.assertEqual(config["auth"]["mfa"]["totp"], {"enroll_enabled": True, "verify_enabled": True})
         self.assertEqual(config["auth"]["site_url"], "http://127.0.0.1:4100")
         self.assertEqual(config["auth"]["additional_redirect_urls"], ["http://127.0.0.1:4100"])
+        self.assertEqual(config["auth"]["webauthn"]["rp_id"], "localhost")
+        self.assertEqual(config["auth"]["webauthn"]["rp_origins"], ["http://localhost:4100"])
         for changed in (config, source):
             changed["auth"]["mfa"].pop("totp")
-            for key in ("site_url", "additional_redirect_urls"):
-                changed["auth"].pop(key)
+            for key in ("site_url", "additional_redirect_urls", "passkey", "webauthn"):
+                changed["auth"].pop(key, None)
         self.assertEqual(config, source)
 
     def test_starts_storage_and_mail_capture_and_keeps_other_ci_exclusions(self):
@@ -497,6 +499,23 @@ class VerificationAuthConfigTests(unittest.TestCase):
             environment.verification_excluded_services(database.EXCLUDED_SERVICES),
             "studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor",
         )
+
+
+class AppOriginTests(unittest.TestCase):
+    def test_create_accepts_only_the_one_host_its_worker_serves(self):
+        class Accepted(Exception):
+            pass
+
+        repository = Path(__file__).resolve().parents[2]
+        for worker, served, other in ((None, "127.0.0.1", "localhost"), ({"passkeys": True}, "localhost", "127.0.0.1")):
+            with tempfile.TemporaryDirectory() as directory, patch.object(environment, "load_database", side_effect=Accepted):
+                session = Path(directory).resolve()
+                if worker:
+                    environment.save(session / "session.json", worker)
+                with self.assertRaisesRegex(environment.Blocked, f"http://{served}:"):
+                    environment.create(session, repository, f"http://{other}:4100")
+                with self.assertRaises(Accepted):
+                    environment.create(session, repository, f"http://{served}:4100")
 
 
 class ProviderStatusTests(unittest.TestCase):

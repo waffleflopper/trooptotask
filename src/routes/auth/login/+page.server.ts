@@ -8,7 +8,8 @@ import {
 	loginIdentity,
 	SIGN_IN_RATE_LIMIT_MESSAGE
 } from '$features/identity/index.server';
-import { sanitizeAuthNextPath } from '$features/identity/contracts';
+import { afterSignInPath, sanitizeAuthNextPath } from '$features/identity/contracts';
+import { passkeysEnabled } from '$lib/server/env';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const reauth = url.searchParams.get('reauth') === '1';
@@ -18,6 +19,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		return {
 			reauth,
 			nextPath,
+			passkeys: passkeysEnabled(),
 			authLinkError:
 				'This email link is invalid or has expired. Request a fresh account setup link or password reset email and try again.'
 		};
@@ -27,7 +29,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		redirect(303, getAuthenticatedRedirectPath(locals.authFlow, locals.mfaPending));
 	}
 
-	return { reauth, nextPath };
+	return { reauth, nextPath, passkeys: passkeysEnabled() };
 };
 
 export const actions: Actions = {
@@ -71,10 +73,6 @@ export const actions: Actions = {
 		}
 
 		await auditLog({ action: 'auth.login_success', resourceType: 'user', details: { email } }, { userId: null });
-		if (result.mfaPending) {
-			const suffix = nextPath ? `?next=${encodeURIComponent(nextPath)}` : '';
-			redirect(303, `/auth/mfa-verify${suffix}`);
-		}
-		redirect(303, nextPath ?? '/dashboard');
+		redirect(303, afterSignInPath(result.mfaPending, nextPath));
 	}
 };

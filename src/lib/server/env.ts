@@ -74,6 +74,12 @@ export function validateEnvironmentConfig(input: EnvironmentConfigInput): Enviro
 	}
 	errors.push(...validateOriginList('APP_PUBLIC_ORIGIN_ALLOWLIST', input.env.APP_PUBLIC_ORIGIN_ALLOWLIST));
 
+	// A typo must not take the site down, so a bad value warns and leaves passkeys off.
+	const passkeys = input.env.PASSKEYS_ENABLED?.trim();
+	if (passkeys && passkeys !== 'true' && passkeys !== 'false') {
+		warnings.push('PASSKEYS_ENABLED must be true or false; passkeys stay off');
+	}
+
 	if (input.mode === 'production') {
 		if (!isPresent(input.env.ACCOUNT_SETUP_SESSION_SECRET)) {
 			errors.push('ACCOUNT_SETUP_SESSION_SECRET is required in production');
@@ -90,6 +96,10 @@ export function validateEnvironmentConfig(input: EnvironmentConfigInput): Enviro
 	}
 
 	return { errors, warnings };
+}
+
+export function passkeysEnabled(): boolean {
+	return (env.PASSKEYS_ENABLED ?? process.env.PASSKEYS_ENABLED)?.trim() === 'true';
 }
 
 function currentMode(): AppMode {
@@ -112,13 +122,16 @@ function currentEnv(): Record<string, string | undefined> {
 		APP_PUBLIC_ORIGIN: env.APP_PUBLIC_ORIGIN ?? process.env.APP_PUBLIC_ORIGIN,
 		PUBLIC_APP_ORIGIN: env.PUBLIC_APP_ORIGIN ?? process.env.PUBLIC_APP_ORIGIN,
 		PUBLIC_SITE_URL: env.PUBLIC_SITE_URL ?? process.env.PUBLIC_SITE_URL,
-		APP_PUBLIC_ORIGIN_ALLOWLIST: env.APP_PUBLIC_ORIGIN_ALLOWLIST ?? process.env.APP_PUBLIC_ORIGIN_ALLOWLIST
+		APP_PUBLIC_ORIGIN_ALLOWLIST: env.APP_PUBLIC_ORIGIN_ALLOWLIST ?? process.env.APP_PUBLIC_ORIGIN_ALLOWLIST,
+		PASSKEYS_ENABLED: env.PASSKEYS_ENABLED ?? process.env.PASSKEYS_ENABLED
 	};
 }
 
 export function validateEnv(): void {
 	const result = validateEnvironmentConfig({ mode: currentMode(), env: currentEnv() });
-	const optionalNames = result.warnings.map((warning) => warning.split(' ')[0]);
+	const isMissing = (warning: string) => warning.includes(' is not configured');
+	const optionalNames = result.warnings.filter(isMissing).map((warning) => warning.split(' ')[0]);
+	for (const warning of result.warnings.filter((warning) => !isMissing(warning))) console.warn(`[env] ${warning}`);
 	const missingNames = result.errors
 		.flatMap((error) => error.match(/[A-Z][A-Z0-9_]+/g) ?? [])
 		.filter((name, index, names) => names.indexOf(name) === index);

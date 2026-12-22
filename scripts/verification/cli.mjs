@@ -59,17 +59,20 @@ reproduce REPORT.json
                       No worker needed
 setup                 Detect Chrome >=149, or install pinned Chrome for Testing; never personal profiles
 info                  Read-only dependency/candidate/worker summary, including ffmpeg for recordings
-launch [--browser-timezone IANA]
+launch [--passkeys] [--browser-timezone IANA]
                       Copy this candidate, create isolated provider/fixtures, build, launch app and browser.
                       The app always runs in UTC like production; the browser runs in the named zone
-                      (default: host zone), so the viewer's day can differ from the server's
+                      (default: host zone), so the viewer's day can differ from the server's.
+                      --passkeys turns PASSKEYS_ENABLED on and serves the app as http://localhost:PORT;
+                      it needs Supabase CLI 2.103.0 or later first on PATH
 doctor                Prove app/provider ownership and current candidate; reports appTimeZone and browserTimeZone
 rebuild               Rebuild and serve the current checkout on the same origin, keeping provider data,
                       browser pages and sign-ins, and reload open app pages (~20s). A supabase/ or
                       scripts/verification change needs restart
-restart [--browser-timezone IANA]
+restart [--passkeys] [--browser-timezone IANA]
                       Cleanup this worker, then launch the current candidate with fresh data. The browser
-                      keeps the previous session's zone unless the flag names another
+                      keeps the previous session's zone unless the flag names another, and a passkey
+                      worker stays one
 login ACTOR           New context signed in as any fixture actor (manager, viewer, scoped, foreign,
                       calendarOperate, ...) with a provider session; no app /auth/ request
 tools                 Native DevTools tool names, descriptions, and JSON argument schemas

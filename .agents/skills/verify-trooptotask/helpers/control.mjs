@@ -16,7 +16,8 @@ import {
 	processIdentity,
 	environment,
 	recordingTransition,
-	assertWorkerSession
+	assertWorkerSession,
+	preferIPv4Loopback
 } from '../../../../scripts/verification/core.mjs';
 import { installNetworkControl, ratingEntryNetworkTarget } from './network-control.mjs';
 import { installBusyControl } from './busy-control.mjs';
@@ -209,6 +210,7 @@ const filters = new Set([
 async function owned() {
 	const state = await readJSON(path.join(session, 'session.json'));
 	await assertWorkerSession(state, worker, session);
+	if (state.passkeys) preferIPv4Loopback();
 	const process = await processIdentity(state.supervisor?.pid);
 	if (process?.start !== state.supervisor?.start || process?.command !== state.supervisor?.command)
 		throw new Error('Owned supervisor is unavailable or replaced.');
@@ -338,6 +340,13 @@ async function main() {
 				})
 			);
 		else note(await evaluate(state, pageId, `() => (${observePrint.toString()})(window, ${JSON.stringify(action)})`));
+		return;
+	}
+	if (command === 'passkey') {
+		const [action, page, expectedUrl] = args;
+		if (!['add', 'allow', 'refuse', 'state'].includes(action) || args.length !== (action === 'add' ? 3 : 2))
+			throw new Error('Use passkey add PAGE EXACT_URL, or passkey allow|refuse|state PAGE.');
+		note(await run(state, { command: 'passkey-authenticator', action, pageId: Number(page), expectedUrl }));
 		return;
 	}
 	if (command === 'pointer') {
@@ -510,7 +519,17 @@ async function main() {
 		return;
 	}
 	if (command === 'artifact-http') {
-		note(await artifactHttp({ origin: doctor.origin, fixture, evidenceRoot, session, sessionId: state.id, args }));
+		note(
+			await artifactHttp({
+				origin: doctor.origin,
+				passkeys: state.passkeys,
+				fixture,
+				evidenceRoot,
+				session,
+				sessionId: state.id,
+				args
+			})
+		);
 		return;
 	}
 	if (command === 'fixture') {
@@ -3286,7 +3305,7 @@ async function main() {
 		return;
 	}
 	throw new Error(
-		'Use fixture, actor, click, fill, rows, access-request, auth-link, setup-link, mail, mail-link, fault, mfa-code, session-age, session-count, admission-probe, password, password-commit, settings-request, deletion-request, personnel-archive-batch, deletion-review-failure, audit-training-update, onboarding-request, onboarding-request-state, onboarding-request-restore, artifact-http, artifact-files, artifact-deletion, private-buckets, roster-files, roster-replace, roster-insert, roster-shared-keys, signed-download, calendar-grant, dashboard-access, server-source, seed, clean-seeds, retention, network, busy, export, print, style-probe, style-diff, toolbar-sweep, or workbook.'
+		'Use fixture, actor, passkey, click, fill, rows, access-request, auth-link, setup-link, mail, mail-link, fault, mfa-code, session-age, session-count, admission-probe, password, password-commit, settings-request, deletion-request, personnel-archive-batch, deletion-review-failure, audit-training-update, onboarding-request, onboarding-request-state, onboarding-request-restore, artifact-http, artifact-files, artifact-deletion, private-buckets, roster-files, roster-replace, roster-insert, roster-shared-keys, signed-download, calendar-grant, dashboard-access, server-source, seed, clean-seeds, retention, network, busy, export, print, style-probe, style-diff, toolbar-sweep, or workbook.'
 	);
 }
 

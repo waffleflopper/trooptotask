@@ -4,6 +4,7 @@ const PUBLIC_ROUTE_PREFIXES = [
 	'/api/auth/mfa/status',
 	'/api/auth/update-password',
 	'/api/auth/mfa/verify',
+	'/api/auth/passkey/sign-in',
 	'/api/access-requests',
 	'/about',
 	'/security',

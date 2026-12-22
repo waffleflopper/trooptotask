@@ -4,6 +4,7 @@ const { auditLogMock } = vi.hoisted(() => ({
 	auditLogMock: vi.fn()
 }));
 
+vi.mock('$env/dynamic/private', () => ({ env: process.env }));
 vi.mock('$lib/audit/index.server', () => ({
 	auditLog: auditLogMock
 }));
@@ -37,10 +38,13 @@ import { actions, load } from './+page.server';
 
 afterEach(() => {
 	vi.useRealTimers();
+	vi.unstubAllEnvs();
 });
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	// A developer's .env may turn passkeys on.
+	vi.stubEnv('PASSKEYS_ENABLED', 'false');
 	limitStore.buckets.clear();
 	limitStore.unavailable = false;
 });
@@ -58,7 +62,8 @@ describe('GET /auth/login', () => {
 
 		expect(result).toEqual({
 			reauth: true,
-			nextPath: '/org/local-dev-test/settings'
+			nextPath: '/org/local-dev-test/settings',
+			passkeys: false
 		});
 	});
 
@@ -74,7 +79,8 @@ describe('GET /auth/login', () => {
 
 		expect(result).toEqual({
 			reauth: false,
-			nextPath: null
+			nextPath: null,
+			passkeys: false
 		});
 	});
 

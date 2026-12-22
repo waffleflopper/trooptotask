@@ -426,6 +426,7 @@
 			"src/features/identity/AuthPasswordToggle.svelte",
 			"src/features/identity/AuthShell.svelte",
 			"src/features/identity/CodeField.svelte",
+			"src/features/identity/PasskeySignIn.svelte",
 			"src/features/identity/AccountPreferencesProvider.svelte",
 			"src/features/identity/AccountShell.svelte",
 			"src/features/identity/PasswordCompletion.svelte",

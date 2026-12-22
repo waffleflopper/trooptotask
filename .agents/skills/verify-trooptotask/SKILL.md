@@ -61,7 +61,9 @@ provider and ports and cannot collide with worker 1 in another worktree. Run
 Never double-drive a worker. Never attach to the maintenance database, a personal browser profile or a remote provider.
 
 For date boundaries, launch with `--browser-timezone` and follow the
-[viewer-day checks](features/README.md#viewer-day-checks).
+[viewer-day checks](features/README.md#viewer-day-checks). For passkey journeys, launch without `--passkeys` and follow
+the [passkey step](features/identity-recovery-security.md#driving-it-with-verifyapp), which checks that nothing shows and
+then restarts with it.
 
 ## Doctor
 

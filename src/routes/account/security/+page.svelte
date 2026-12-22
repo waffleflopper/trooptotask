@@ -9,6 +9,7 @@
 <SecurityPage
 	security={{ hasMFA: data.hasMFA, currentEmail: data.currentEmail, pendingEmail: data.pendingEmail }}
 	passwordCompletion={data.passwordCompletion}
+	passkeys={data.passkeys}
 	{form}
 	mfaSetupHref={mfaSetupHref()}
 />

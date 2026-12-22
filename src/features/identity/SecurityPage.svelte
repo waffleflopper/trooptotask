@@ -23,6 +23,7 @@
 	import * as PageShell from '$lib/components/patterns/page-shell/index.js';
 	import { settleAction } from '$lib/web/settleAction';
 	import CodeField from './CodeField.svelte';
+	import PasskeyRow from './PasskeyRow.svelte';
 	import PasswordCompletion from './PasswordCompletion.svelte';
 	import PasswordMfaChallenge from './PasswordMfaChallenge.svelte';
 	import { ACCOUNT_PAGES } from './AccountShell.svelte';
@@ -36,6 +37,7 @@
 		SAME_EMAIL_MESSAGE,
 		type AccountSecurityOverview,
 		type MfaActionResponse,
+		type PasskeyList,
 		type PasswordCompletionState
 	} from './contracts';
 
@@ -43,12 +45,15 @@
 		security,
 		passwordCompletion,
 		form,
-		mfaSetupHref
+		mfaSetupHref,
+		passkeys = null
 	}: {
 		security: AccountSecurityOverview;
 		passwordCompletion: PasswordCompletionState;
 		form: EmailActionData;
 		mfaSetupHref: string;
+		/** Null while passkeys are switched off. */
+		passkeys?: PasskeyList | null;
 	} = $props();
 
 	type Row = 'email' | 'password' | 'turn-off';
@@ -571,6 +576,10 @@
 				</form>
 			{/if}
 		</PageShell.FactRow>
+
+		{#if passkeys}
+			<PasskeyRow {passkeys} hasTwoFactor={mfaEnabled} />
+		{/if}
 
 		<PageShell.FactRow
 			variant="display"

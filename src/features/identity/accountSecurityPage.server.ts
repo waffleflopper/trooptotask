@@ -1,5 +1,6 @@
 import { readIdentitySecurity, updateIdentityEmail } from './accountSecurity.server';
 import { passwordCompletionState } from './passwordCompletion.server';
+import { readIdentityPasskeys } from './passkeys.server';
 import {
 	EMAIL_CHANGE_PASSWORD_REQUIRED_MESSAGE,
 	INCORRECT_CURRENT_PASSWORD_MESSAGE,
@@ -10,12 +11,13 @@ import type { RequestEvent, Actions } from '@sveltejs/kit';
 import { fail, redirect } from '@sveltejs/kit';
 
 export const loadAccountSecurityPage = async ({ locals }: Pick<RequestEvent, 'locals'>) => {
-	const [overview, passwordCompletion] = await Promise.all([
+	const [overview, passwordCompletion, passkeys] = await Promise.all([
 		readIdentitySecurity(locals),
-		passwordCompletionState(locals)
+		passwordCompletionState(locals),
+		readIdentityPasskeys(locals)
 	]);
 	if (!overview) redirect(303, '/auth/login');
-	return { passwordCompletion, ...overview };
+	return { passwordCompletion, passkeys, ...overview };
 };
 
 export const accountSecurityActions = {

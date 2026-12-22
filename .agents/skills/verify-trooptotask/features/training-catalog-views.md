@@ -74,8 +74,16 @@ definitions.
 
 - `matrix-landscape-header`: on a phone on its side the Training toolbar (`A-Z`, `Groups`, the search, `All trainings`,
   `Group`, `Export`, `More`) is in the 44px app header where the title would be, and the readiness counts sit under it,
-  left aligned. The search folds to an icon with no room and never takes a row of its own. The `Training` heading stays
+  left aligned (the title line and the key are hidden, see `matrix-landscape-rows`). The search folds to an icon with no room and never takes a row of its own. The `Training` heading stays
   for a screen reader.
+- `matrix-landscape-rows`: on a phone on its side the matrix gives the people the height. There is no `All trainings`
+  title line. The color key (`Status legend`) is hidden until `Show status key` is switched on under `Display`
+  (in `More` when the toolbar is full), and one switch covers Calendar and Training; it stays on while the page is open and resets on reload. The readiness
+  counts stay. The column heading row is about 63px, with the title in a narrow font on up to three lines, the
+  interval under it and the `Record` button beside the title, never over it. No heading is cut at 844x390, 932x430,
+  812x375 with a 50px inset at each side, 740x360 or 667x375. Rows are 40px, 41px when a person has an ETS or PCS tag.
+  At 844x390 five whole people show at rest, six at 932x430. Rank and first name sit on the first line of the 144px
+  Person column and the last name on the second. Light and dark match.
 - `matrix-phone-scroll`: on an upright phone, swipes scroll the Training title and controls away first. On a phone on its
   side the controls stay in the header and only the counts and key scroll away. The matrix then fills the screen under the app header and scrolls by itself, with its column header and Person column stuck (step 11).
 

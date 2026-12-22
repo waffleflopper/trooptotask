@@ -78,6 +78,12 @@ month and long-range views.
   is never clipped or covered. Two lines are only for controls that truly do not fit, such as 200% text or 667x375 with
   an invented 47px inset on each side. The title block is not on screen, and its heading stays for
   a screen reader.
+- `calendar-landscape-rows`: on a phone on its side `Month` and `Week` show people first. The date row is 44px. Events
+  and duty lanes together take at most about 100px under the date row (the date row included), and scroll to the rest;
+  the cut falls inside a lane, never on the line between two. At 844x390 four whole people show at rest, five at
+  932x430, and at least one at 740x360. The color key is hidden until `Show Status Key` is on under `Display` (in
+  `More` for every access level), in every view; the same switch covers Training, and it resets on reload. `3-Month` keeps its own layout. Nothing
+  changes upright or at 768x1024 and 1440x900.
 - `calendar-phone-scroll`: on a phone, upright or sideways, swipes on `Month`, `Week` and `3-Month` scroll the title and
   toolbar away first (upright, and sideways when the controls did not fit the header; in the header they stay). The grid then fills the screen under the app header and scrolls by itself, with its date row and
   name column stuck. Swiping back returns the grid to its first row before the page moves. Upright, the lanes stay stuck

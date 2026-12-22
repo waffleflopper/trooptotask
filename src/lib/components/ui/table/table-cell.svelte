@@ -11,7 +11,12 @@
 <td
 	bind:this={ref}
 	data-slot="table-cell"
-	class={cn('align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0', cellPadding[density()], className)}
+	class={cn(
+		'align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0',
+		cellPadding[density()],
+		'short-touch:[[data-flush-cells]>&]:py-0',
+		className
+	)}
 	{...restProps}
 >
 	{@render children?.()}

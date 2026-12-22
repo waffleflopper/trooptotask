@@ -12,6 +12,7 @@
 	import CalendarHeaderControls from '$features/calendar/components/CalendarHeaderControls.svelte';
 	import { HeaderToolbar } from '$lib/components/patterns/header-toolbar';
 	import { IsShortTouch } from '$lib/hooks/is-mobile.svelte';
+	import { statusKey } from '$lib/stores/statusKey.svelte';
 	import { isOpenedByHistory } from '$lib/web/openingNavigation';
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -182,6 +183,15 @@
 			onToggleEventLanes: () => ctx.toggleShowEventLanes(),
 			onToggleAssignmentLanes: () => ctx.toggleShowAssignmentLanes(),
 			onToggleHighlightOnboarding: () => ctx.toggleHighlightOnboarding(),
+			statusKey: shortTouch.current
+				? {
+						kind: 'toggle',
+						id: 'show-status-key',
+						label: 'Show Status Key',
+						pressed: statusKey.shown,
+						onPressedChange: (pressed) => (statusKey.shown = pressed)
+					}
+				: undefined,
 			onExportExcel: exportExcel,
 			onExportPDF: exportPDF
 		})
@@ -697,7 +707,7 @@
 							})}
 					/>
 				{/if}
-				<CalendarLegend sources={legend} aboveGrid={!scrollsWithPage} />
+				<CalendarLegend sources={legend} aboveGrid={!scrollsWithPage} hiddenSideways={!statusKey.shown} />
 			</section>
 		</div>
 	{/if}

@@ -52,7 +52,7 @@
 		mark === 'today' && 'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary',
 		interactive &&
 			'cursor-pointer transition-colors hover:bg-muted focus-visible:z-[2] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none dark:hover:bg-muted/50',
-		stacked && 'flex flex-col items-center gap-px py-2',
+		stacked && 'flex flex-col items-center gap-px py-2 short-touch:justify-center short-touch:py-0',
 		className
 	)}
 	{...restProps}

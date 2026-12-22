@@ -30,6 +30,7 @@ export interface CalendarToolbarInput {
 	onToggleEventLanes: () => void;
 	onToggleAssignmentLanes: () => void;
 	onToggleHighlightOnboarding: () => void;
+	statusKey?: ToolbarMenuToggle;
 	onExportExcel: () => void;
 	onExportPDF: () => void;
 }
@@ -40,6 +41,7 @@ export function buildCalendarToolbar(input: CalendarToolbarInput): {
 } {
 	const calendarHref = `/org/${input.orgUrlSegment}/calendar`;
 	const displayOptions: ToolbarMenuToggle[] = [
+		...(input.statusKey ? [input.statusKey] : []),
 		...(input.showSubGroups ? [input.showSubGroups] : []),
 		...(input.showOnboardingToggle
 			? [

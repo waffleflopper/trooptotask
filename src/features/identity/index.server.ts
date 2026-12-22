@@ -4,6 +4,16 @@ export { findUserEmailIdentityByEmail } from './userEmailIdentities.server';
 export { findInvitationRecipientAccount, normalizeUserEmailIdentity } from './invitationRecipientAccount.server';
 export { signOutIdentity } from './signOut.server';
 export { loginIdentity } from './login.server';
+export {
+	finishPasskeyRegistration,
+	finishPasskeySignIn,
+	readIdentityPasskeys,
+	removePasskey,
+	renamePasskey,
+	startPasskeyRegistration,
+	startPasskeySignIn
+} from './passkeys.server';
+export { passkeyFailureResponse } from './passkeyResponses.server';
 export { admitSignInAttempt, SIGN_IN_RATE_LIMIT_MESSAGE } from './signInRateLimit.server';
 
 export { readIdentityAdmission } from './admission.server';

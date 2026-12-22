@@ -5,7 +5,7 @@ import {
 	getAuthenticatedRedirectPath,
 	getPendingAuthFlowCookieName,
 	isPublicPageSignedIn,
-	isPasswordAuthenticatedSession,
+	isSignedInSession,
 	isMfaStepUpRequired,
 	readAuthSessionMarker,
 	readPendingAuthFlowCookie,
@@ -74,8 +74,8 @@ describe('mfaGate', () => {
 
 	it('requires a password method or a verified completion marker for ordinary session authority', () => {
 		const otpSession = { user, access_token: passwordSessionToken(user.id, 'otp', undefined, 'otp') };
-		expect(isPasswordAuthenticatedSession(session, user)).toBe(true);
-		expect(isPasswordAuthenticatedSession(otpSession, user)).toBe(false);
+		expect(isSignedInSession(session, user)).toBe(true);
+		expect(isSignedInSession(otpSession, user)).toBe(false);
 		let value = '';
 		expect(setCompletedAuthFlowCookie({ set: (_name, next) => (value = next) }, otpSession, user)).toBe(true);
 		expect(readAuthSessionMarker({ get: () => value }, otpSession, user)).toBe('complete');

@@ -7,7 +7,7 @@ import { isPublicRoute } from './publicRoutes.server';
 import {
 	getAuthenticatedRedirectPath,
 	getPendingAuthFlowCookieName,
-	isPasswordAuthenticatedSession,
+	isSignedInSession,
 	isMfaStepUpRequired,
 	readAuthSessionMarker,
 	shouldRedirectIncompleteAuthSession
@@ -94,7 +94,7 @@ export async function readIdentityAdmission({
 			return { status: 'unavailable', code: 500, message: 'Unable to verify account status' };
 		}
 		if (suspended) return { status: 'redirect', code: 302, location: '/suspended' };
-		if (session && !mfaPending && !authFlow && (marker === 'complete' || isPasswordAuthenticatedSession(session, user)))
+		if (session && !mfaPending && !authFlow && (marker === 'complete' || isSignedInSession(session, user)))
 			actor = { userId: user.id };
 	}
 	return { status: 'allowed', actor, mfaPending, hasTwoFactor, authFlow };

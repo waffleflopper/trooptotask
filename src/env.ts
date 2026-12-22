@@ -12,6 +12,7 @@ export const variables = defineEnvVars({
 	PUBLIC_SUPABASE_ANON_KEY: { public: true, static: true, schema: required },
 	SUPABASE_SERVICE_ROLE_KEY: optional,
 	ACCOUNT_SETUP_SESSION_SECRET: optional,
+	PASSKEYS_ENABLED: optional,
 	APP_PUBLIC_ORIGIN: optional,
 	APP_PUBLIC_ORIGIN_ALLOWLIST: optional,
 	PUBLIC_APP_ORIGIN: optional,

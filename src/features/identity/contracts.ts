@@ -49,7 +49,16 @@ export function getAccessRequestHeardAboutLabel(value: string | null | undefined
 	return ACCESS_REQUEST_HEARD_ABOUT_OPTIONS.find((option) => option.value === value)?.label ?? null;
 }
 
-export { sanitizeAuthNextPath, signInPathFor } from './redirects';
+export { afterSignInPath, sanitizeAuthNextPath, signInPathFor } from './redirects';
+
+export interface PasskeySummary {
+	id: string;
+	name: string;
+	createdAt: string;
+	lastUsedAt: string | null;
+}
+
+export type PasskeyList = { status: 'ready'; passkeys: PasskeySummary[] } | { status: 'unavailable' };
 
 export interface MfaStatus {
 	currentLevel: 'aal1' | 'aal2';

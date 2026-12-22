@@ -13,6 +13,11 @@ export function signInPathFor(request: {
 	return next ? `/auth/login?next=${encodeURIComponent(next)}` : '/auth/login';
 }
 
+export function afterSignInPath(mfaPending: boolean, nextPath: string | null): string {
+	if (!mfaPending) return nextPath ?? '/dashboard';
+	return nextPath ? `/auth/mfa-verify?next=${encodeURIComponent(nextPath)}` : '/auth/mfa-verify';
+}
+
 /**
  * Backslashes are rejected instead of normalized because browsers and URL parsers can treat them like path slashes.
  */

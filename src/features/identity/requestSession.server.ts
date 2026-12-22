@@ -3,7 +3,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import type { SupabaseClient } from '$lib/server/database';
 import { readAccountSuspension } from './accountSuspension.server';
 import { skipsSuspensionCheck } from './admission.server';
-import { getPendingAuthFlowCookieName, isPasswordAuthenticatedSession, readAuthSessionMarker } from './mfaGate.server';
+import { getPendingAuthFlowCookieName, isSignedInSession, readAuthSessionMarker } from './mfaGate.server';
 import {
 	buildTrustedUserFromClaims,
 	clearSupabaseAuthCookies,
@@ -157,11 +157,7 @@ export async function readIdentitySession({
 
 	const user = buildTrustedUserFromClaims(claimsData.claims, authenticatedUser);
 	const trustedSession = buildTrustedSession(session, user);
-	if (
-		!isLogout &&
-		!isPasswordAuthenticatedSession(trustedSession, user) &&
-		!readAuthSessionMarker(cookies, trustedSession, user)
-	) {
+	if (!isLogout && !isSignedInSession(trustedSession, user) && !readAuthSessionMarker(cookies, trustedSession, user)) {
 		clearSupabaseAuthCookies(cookies, storageKey);
 		cookies.delete(getPendingAuthFlowCookieName(), { path: '/' });
 		return { status: 'resolved', session: null, user: null };

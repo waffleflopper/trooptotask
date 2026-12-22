@@ -3,6 +3,7 @@ import type { Cookies } from '@sveltejs/kit';
 import type { Session, User } from '@supabase/supabase-js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { env } from '$env/dynamic/private';
+import { passkeysEnabled } from '$lib/server/env';
 
 type AssuranceLevelState = {
 	currentLevel?: string | null;
@@ -34,14 +35,21 @@ function flowSecret(): string {
 	throw new Error('ACCOUNT_SETUP_SESSION_SECRET is required for pending auth flows');
 }
 
-function flowSignature(payload: string): Buffer {
-	return createHmac('sha256', flowSecret()).update('identity-pending-flow:v1:').update(payload).digest();
+/** `context` separates the uses, so a signature made for one is refused by the others. */
+export function signWithAccountSecret(context: string, payload: string): Buffer {
+	return createHmac('sha256', flowSecret()).update(context).update(payload).digest();
 }
 
-function sessionBinding(
-	session: FlowSession,
-	user: FlowUser
-): { sessionId: string; passwordAuthenticated: boolean } | null {
+function flowSignature(payload: string): Buffer {
+	return signWithAccountSecret('identity-pending-flow:v1:', payload);
+}
+
+// A passkey counts as a sign-in only while the switch is on, so turning it off also ends passkey sessions.
+function isSignInMethod(method: unknown): boolean {
+	return method === 'password' || (method === 'passkey' && passkeysEnabled());
+}
+
+function sessionBinding(session: FlowSession, user: FlowUser): { sessionId: string; signedIn: boolean } | null {
 	if (session.user?.id !== user.id) return null;
 	try {
 		const parts = session.access_token.split('.');
@@ -51,9 +59,9 @@ function sessionBinding(
 			return null;
 		return {
 			sessionId: claims.session_id,
-			passwordAuthenticated:
+			signedIn:
 				Array.isArray(claims.amr) &&
-				claims.amr.some((entry) => entry && typeof entry === 'object' && entry.method === 'password')
+				claims.amr.some((entry) => entry && typeof entry === 'object' && isSignInMethod(entry.method))
 		};
 	} catch {
 		return null;
@@ -95,8 +103,9 @@ export function getPendingAuthFlowCookieName(): string {
 	return AUTH_FLOW_COOKIE;
 }
 
-export function isPasswordAuthenticatedSession(session: FlowSession, user: FlowUser): boolean {
-	return sessionBinding(session, user)?.passwordAuthenticated === true;
+/** True when the person signed in themselves, not through an emailed link. */
+export function isSignedInSession(session: FlowSession, user: FlowUser): boolean {
+	return sessionBinding(session, user)?.signedIn === true;
 }
 
 export function createAuthSessionMarker(

@@ -58,7 +58,8 @@ describe('GET /auth/login', () => {
 
 		expect(result).toEqual({
 			reauth: true,
-			nextPath: '/org/local-dev-test/settings'
+			nextPath: '/org/local-dev-test/settings',
+			passkeys: false
 		});
 	});
 
@@ -74,7 +75,8 @@ describe('GET /auth/login', () => {
 
 		expect(result).toEqual({
 			reauth: false,
-			nextPath: null
+			nextPath: null,
+			passkeys: false
 		});
 	});
 

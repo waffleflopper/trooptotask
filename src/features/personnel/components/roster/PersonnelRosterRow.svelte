@@ -87,6 +87,7 @@
 
 <Table.Row
 	data-roster-row={person.id}
+	data-flush-cells
 	data-state={selected || session || peeked || noteOpen ? 'selected' : undefined}
 	data-note-open={noteOpen || undefined}
 	data-peeked={peeked || undefined}

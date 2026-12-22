@@ -19,6 +19,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { HeaderToolbar } from '$lib/components/patterns/header-toolbar';
 	import { IsShortTouch } from '$lib/hooks/is-mobile.svelte';
+	import { statusKey } from '$lib/stores/statusKey.svelte';
 	import * as Empty from '$lib/components/ui/empty';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Skeleton } from '$lib/components/ui/skeleton';
@@ -182,7 +183,19 @@
 		{ value: 'check', label: 'Check mark' },
 		{ value: 'blank', label: 'Blank' }
 	];
+	const shortTouch = new IsShortTouch();
 	const displayOptions = $derived<ToolbarMenuItem[]>([
+		...(shortTouch.current
+			? [
+					{
+						kind: 'toggle' as const,
+						id: 'show-status-key',
+						label: 'Show status key',
+						pressed: statusKey.shown,
+						onPressedChange: (pressed: boolean) => (statusKey.shown = pressed)
+					}
+				]
+			: []),
 		...(ctx.viewMode === 'by-group' && hasSubGroups(matrixTree) ? [showSubGroupsToggle()] : []),
 		{
 			kind: 'toggle',
@@ -325,7 +338,6 @@
 	});
 
 	// A phone on its side puts the toolbar in the header; the search folds to an icon there, it never takes a row of its own.
-	const shortTouch = new IsShortTouch();
 	/** Room for the view switch, the search icon and More. */
 	const TRAINING_TOOLBAR_REM = 14;
 	const SEARCH_STACK_WIDTH = 480;

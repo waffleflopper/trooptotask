@@ -225,7 +225,7 @@
 							class={cn('p-0', sticky ? 'bg-[color-mix(in_oklab,var(--muted)_45%,var(--card))]' : 'bg-muted/45')}
 						>
 							{#if groupHeader}
-								<div class="flex items-center gap-2 pointer-coarse:gap-3 px-3 py-2">
+								<div class="flex items-center gap-2 pointer-coarse:gap-3 px-3 py-2 short-touch:py-0">
 									{@render groupHeader({
 										key: group.key,
 										label: group.label,

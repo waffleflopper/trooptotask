@@ -36,6 +36,7 @@
 	import { pageFirst } from '$lib/components/ui/virtual-list';
 	import ClipboardCheckIcon from '@lucide/svelte/icons/clipboard-check';
 	import { Button } from '$lib/components/ui/button';
+	import { statusKey } from '$lib/stores/statusKey.svelte';
 	import TrainingCellPopover from './TrainingCellPopover.svelte';
 	import TrainingMatrixCell, { trainingMatrixCellClass } from './TrainingMatrixCell.svelte';
 
@@ -436,17 +437,21 @@
 {/snippet}
 
 {#snippet personLabel(row: MatrixRow, tag: string | undefined)}
-	<span class="w-8 shrink-0 font-mono text-xs font-medium text-muted-foreground max-sm:w-auto max-sm:truncate"
+	<span
+		class="w-8 shrink-0 font-mono text-xs font-medium text-muted-foreground max-sm:w-auto max-sm:truncate short-touch:w-auto short-touch:truncate"
 		>{row.meta.rank}</span
 	>
-	<span class="min-w-0 truncate text-xs text-muted-foreground sm:hidden">{row.meta.person.firstName}</span>
-	<span class="truncate text-sm font-medium max-sm:hidden">{row.label}</span>
-	<span class="truncate text-sm font-medium max-sm:col-span-3 max-sm:row-start-2 sm:hidden"
+	<span class="min-w-0 truncate text-xs text-muted-foreground short-touch:block sm:hidden"
+		>{row.meta.person.firstName}</span
+	>
+	<span class="truncate text-sm font-medium max-sm:hidden short-touch:hidden">{row.label}</span>
+	<span
+		class="truncate text-sm font-medium max-sm:col-span-3 max-sm:row-start-2 short-touch:col-span-3 short-touch:row-start-2 short-touch:block sm:hidden"
 		>{row.meta.person.lastName}</span
 	>
 	{#if tag}
 		<span
-			class="shrink-0 rounded-sm border border-border px-1 font-mono text-xs text-muted-foreground max-sm:col-start-3 max-sm:row-start-1"
+			class="shrink-0 rounded-sm border border-border px-1 font-mono text-xs text-muted-foreground max-sm:col-start-3 max-sm:row-start-1 short-touch:col-start-3 short-touch:row-start-1"
 		>
 			{tag}
 		</span>
@@ -455,7 +460,12 @@
 
 {#snippet matrixRow(row: MatrixRow, virtualIndex: number)}
 	<OperationalMatrix.Row {row} virtualIndex={virtualIndex + HEADER_ROW_COUNT}>
-		<OperationalMatrix.RowHeader {row} sticky snug class="w-30 max-w-30 min-w-30 sm:w-48 sm:max-w-48 sm:min-w-48">
+		<OperationalMatrix.RowHeader
+			{row}
+			sticky
+			snug
+			class="w-30 max-w-30 min-w-30 short-touch:w-36 short-touch:max-w-36 short-touch:min-w-36 sm:w-48 sm:max-w-48 sm:min-w-48"
+		>
 			{@const tag = departureTags.get(row.id)}
 			{#if onPersonClick}
 				<Button
@@ -466,14 +476,14 @@
 					onclick={(event) => onPersonClick?.(row.meta.person, event.currentTarget)}
 				>
 					<span
-						class="flex min-w-0 flex-1 items-center gap-2 max-sm:grid max-sm:grid-cols-[minmax(0,max-content)_minmax(0,1fr)_auto] max-sm:items-baseline max-sm:gap-x-1 max-sm:gap-y-0 sm:gap-4"
+						class="flex min-w-0 flex-1 items-center gap-2 max-sm:grid max-sm:grid-cols-[minmax(0,max-content)_minmax(0,1fr)_auto] max-sm:items-baseline max-sm:gap-x-1 max-sm:gap-y-0 short-touch:grid short-touch:grid-cols-[minmax(0,max-content)_minmax(0,1fr)_auto] short-touch:items-baseline short-touch:gap-x-1 short-touch:gap-y-0 sm:gap-4"
 					>
 						{@render personLabel(row, tag)}
 					</span>
 				</Button>
 			{:else}
 				<span
-					class="flex items-baseline gap-2 text-foreground max-sm:grid max-sm:grid-cols-[minmax(0,max-content)_minmax(0,1fr)_auto] max-sm:gap-x-1 max-sm:gap-y-0 sm:gap-4"
+					class="flex items-baseline gap-2 text-foreground max-sm:grid max-sm:grid-cols-[minmax(0,max-content)_minmax(0,1fr)_auto] max-sm:gap-x-1 max-sm:gap-y-0 short-touch:grid short-touch:grid-cols-[minmax(0,max-content)_minmax(0,1fr)_auto] short-touch:gap-x-1 short-touch:gap-y-0 sm:gap-4"
 				>
 					{@render personLabel(row, tag)}
 				</span>
@@ -487,7 +497,7 @@
 				{column}
 				ariaLabel={`${row.meta.person.lastName} ${column.label}: ${getCellStatusLabel(cell.statusInfo)}`}
 				onSelect={onRecord ? () => openRecord(row.meta.person, column.meta.type) : undefined}
-				class="min-w-15 sm:min-w-32"
+				class="min-w-15 short-touch:min-w-32 sm:min-w-32"
 			>
 				<TrainingMatrixCell
 					status={cell.statusInfo.status}
@@ -507,10 +517,18 @@
 	<OperationalMatrix.Root
 		rows={matrixRows}
 		columns={matrixColumns}
-		class="h-full min-h-0 grid-rows-[auto_minmax(0,1fr)]"
+		class={[
+			'h-full min-h-0 grid-rows-[auto_minmax(0,1fr)]',
+			!statusKey.shown && 'short-touch:grid-rows-[minmax(0,1fr)]'
+		]}
 	>
-		<div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-			<div class="flex min-w-0 flex-wrap items-baseline gap-x-3">
+		<div
+			class={[
+				'flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2',
+				!statusKey.shown && 'short-touch:contents'
+			]}
+		>
+			<div class="flex min-w-0 flex-wrap items-baseline gap-x-3 short-touch:sr-only">
 				<h2 class="font-heading text-xl font-semibold tracking-tight">{title}</h2>
 				<p class="font-mono text-xs text-muted-foreground">
 					{display.matrixNeedsActionOnly
@@ -518,7 +536,13 @@
 						: `${personnel.length} personnel`} × {trainingTypes.length} types · {groupBy ? 'by group' : 'A–Z'}
 				</p>
 			</div>
-			<ul class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground" aria-label="Status legend">
+			<ul
+				class={[
+					'flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground',
+					!statusKey.shown && 'short-touch:hidden'
+				]}
+				aria-label="Status legend"
+			>
 				{#each legendItems as item (item.status)}
 					<li class="flex items-center gap-1.5">
 						{#if item.status === 'exempt'}
@@ -560,7 +584,7 @@
 						<OperationalMatrix.CornerCell
 							sticky
 							snug
-							class="w-30 min-w-30 sm:w-48 sm:min-w-48"
+							class="w-30 min-w-30 short-touch:w-36 short-touch:min-w-36 sm:w-48 sm:min-w-48"
 							aria-sort={ariaSort('name')}
 						>
 							<Button variant="ghost" size="none" onclick={() => table.toggleSort('name')}>
@@ -575,24 +599,28 @@
 								{column}
 								sticky
 								snug
-								class="h-16 w-15 min-w-15 sm:w-32 sm:min-w-32"
+								class="h-16 w-15 min-w-15 short-touch:h-auto short-touch:w-32 short-touch:min-w-32 short-touch:align-middle sm:w-32 sm:min-w-32"
 								aria-sort={ariaSort(column.id)}
 							>
 								<Button
 									variant="ghost"
 									size="none"
-									class="h-full w-full text-center whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11"
+									class="h-full w-full text-center whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11 short-touch:justify-start"
 									onclick={() => table.toggleSort(column.id)}
 								>
-									<span class="flex min-w-0 flex-col items-center gap-0.5 px-1 max-sm:px-0">
-										<span class="flex min-w-0 items-start gap-1.5 max-sm:flex-col max-sm:items-center max-sm:gap-0.5">
+									<span
+										class="flex min-w-0 flex-col items-center gap-0.5 px-1 max-sm:px-0 short-touch:items-start short-touch:gap-0 short-touch:px-0 short-touch:text-left"
+									>
+										<span
+											class="flex min-w-0 items-start gap-1.5 max-sm:flex-col max-sm:items-center max-sm:gap-0.5 short-touch:flex-row short-touch:items-start short-touch:gap-1.5"
+										>
 											<span
 												class="mt-1 size-2 shrink-0 rounded-sm bg-(--type-color)"
 												style:--type-color={column.meta.color}
 												aria-hidden="true"
 											></span>
 											<span
-												class="line-clamp-2 font-sans text-xs font-bold tracking-normal text-foreground normal-case max-sm:line-clamp-3 max-sm:pb-0.5 max-sm:font-heading max-sm:leading-3.5 max-sm:font-semibold"
+												class="line-clamp-2 font-sans text-xs font-bold tracking-normal text-foreground normal-case max-sm:line-clamp-3 max-sm:pb-0.5 max-sm:font-heading max-sm:leading-3.5 max-sm:font-semibold short-touch:line-clamp-3 short-touch:pb-0 short-touch:font-heading short-touch:text-sm short-touch:leading-3.5 short-touch:font-semibold"
 											>
 												{column.label}<span aria-hidden="true">{sortIndicator(column.id)}</span>
 											</span>
@@ -606,7 +634,7 @@
 									<Button
 										variant="ghost"
 										size="icon-sm"
-										class="absolute right-0.5 bottom-0.5 pointer-coarse:static pointer-coarse:w-full"
+										class="absolute right-0.5 bottom-0.5 pointer-coarse:static pointer-coarse:w-full short-touch:absolute short-touch:right-0 short-touch:bottom-1 short-touch:w-11"
 										aria-label="Record class for {column.label}"
 										title="Record class"
 										onclick={() => onRecordClass(column.meta.type)}

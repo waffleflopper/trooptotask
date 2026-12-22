@@ -22,6 +22,7 @@ import * as workbookHelpers from '$lib/utils/workbook';
 import { flushSync, tick } from 'svelte';
 import { fromStore, writable } from 'svelte/store';
 import { goto } from '$app/navigation';
+import { SHORT_TOUCH_QUERY } from '$lib/hooks/is-mobile.svelte';
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(),
 	invalidate: vi.fn(),
@@ -247,4 +248,26 @@ describe('TrainingPageView', () => {
 			expect(filenames).toEqual([]);
 		}
 	);
+	it.each([
+		['a phone on its side', true],
+		['any other screen', false]
+	])('offers the status key under Display on %s', async (_, onItsSide) => {
+		vi.stubGlobal('matchMedia', (query: string) => ({
+			matches: onItsSide && query === SHORT_TOUCH_QUERY,
+			addEventListener: vi.fn(),
+			removeEventListener: vi.fn()
+		}));
+		render(TrainingPageView, { props: { ctx: exportContext(), modals: new ModalRegistry() } });
+		await fireEvent.click(screen.getByRole('button', { name: /^More Training/ }));
+		await fireEvent.click(await screen.findByRole('menuitem', { name: 'Display' }));
+		const toggle = screen.queryByRole('menuitemcheckbox', { name: 'Show status key' });
+		expect(toggle !== null).toBe(onItsSide);
+		if (toggle) {
+			expect(toggle.getAttribute('aria-checked')).toBe('false');
+			await fireEvent.click(toggle);
+			expect(screen.getByRole('menuitemcheckbox', { name: 'Show status key' }).getAttribute('aria-checked')).toBe(
+				'true'
+			);
+		}
+	});
 });

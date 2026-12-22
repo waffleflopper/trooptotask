@@ -1,7 +1,11 @@
 <script lang="ts">
 	import type { LegendSource } from '$features/calendar/utils/calendarLegend';
 
-	let { sources, aboveGrid = false }: { sources: readonly LegendSource[]; aboveGrid?: boolean } = $props();
+	let {
+		sources,
+		aboveGrid = false,
+		hiddenSideways = false
+	}: { sources: readonly LegendSource[]; aboveGrid?: boolean; hiddenSideways?: boolean } = $props();
 
 	const shown = $derived(sources.filter((source) => source.entries.length > 0));
 	const hints = $derived(shown.flatMap((source) => (source.hint ? [source.hint] : [])));
@@ -13,7 +17,8 @@
 		aria-label="Calendar legend"
 		class={[
 			'flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-1 py-0.5 text-xs text-foreground',
-			aboveGrid && 'max-md:flex-nowrap max-md:overflow-x-auto max-md:whitespace-nowrap max-md:*:shrink-0'
+			aboveGrid && 'max-md:flex-nowrap max-md:overflow-x-auto max-md:whitespace-nowrap max-md:*:shrink-0',
+			hiddenSideways && 'short-touch:hidden'
 		]}
 	>
 		{#each shown as source, index (source.key)}

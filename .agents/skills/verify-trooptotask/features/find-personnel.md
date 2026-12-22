@@ -59,8 +59,9 @@ person's record.
 - `roster-landscape-rows`: on a phone on its side a person's row is 44px, the height of its buttons, whether or not
   the viewer has them, and a group row is one 44px line: name, count, `N of M present`, `N need attention` and its
   menu, with no strength bar. A long group name ends in an ellipsis before it cuts or covers either phrase. At 844x390
-  five whole people show at rest, six at 932x430. A pinned group and `Unassigned` keep one line. Upright
-  and desktop rows are unchanged.
+  five whole people show at rest, six at 932x430. A pinned group and `Unassigned` keep one line. When
+  larger text leaves the list under 35rem wide (200% text at 844x390), the group row wraps as it does upright and the
+  group name stays readable. Upright and desktop rows are unchanged.
 - `roster-readiness`: a Personnel manager with Calendar view access sees the current saved availability in the person's
   Overview `Next 14 days`.
 - `roster-scope`: a group-scoped member sees only their assigned people and Groups.

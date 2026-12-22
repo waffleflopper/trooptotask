@@ -66,11 +66,13 @@
 </script>
 
 <div
-	class="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 short-touch:flex-nowrap"
+	class="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 short-touch:@min-[35rem]/data-table:-my-2 short-touch:@min-[35rem]/data-table:flex-nowrap"
 	data-roster-group={group.key}
 	data-band-level={level}
 >
-	<div class="flex min-w-0 flex-1 items-center gap-1 @3xl/data-table:flex-auto short-touch:flex-1!">
+	<div
+		class="flex min-w-0 flex-1 items-center gap-1 @3xl/data-table:flex-auto short-touch:@min-[35rem]/data-table:flex-1!"
+	>
 		{#if selection}
 			<span class="-ml-1 inline-flex w-6 pointer-coarse:w-7 shrink-0">
 				<SelectionCheckbox
@@ -130,11 +132,11 @@
 
 	<div class="flex shrink-0 items-center gap-3 @3xl/data-table:ml-auto @max-3xl/data-table:contents">
 		<div
-			class="flex shrink-0 items-center gap-3 @max-3xl/data-table:order-last @max-3xl/data-table:w-full @max-3xl/data-table:shrink @max-3xl/data-table:flex-wrap @max-3xl/data-table:pl-1.5 short-touch:order-none! short-touch:w-auto! short-touch:shrink-0! short-touch:flex-nowrap! short-touch:pl-0!"
+			class="flex shrink-0 items-center gap-3 @max-3xl/data-table:order-last @max-3xl/data-table:w-full @max-3xl/data-table:shrink @max-3xl/data-table:flex-wrap @max-3xl/data-table:pl-1.5 short-touch:@min-[35rem]/data-table:order-none! short-touch:@min-[35rem]/data-table:w-auto! short-touch:@min-[35rem]/data-table:shrink-0! short-touch:@min-[35rem]/data-table:flex-nowrap! short-touch:@min-[35rem]/data-table:pl-0!"
 		>
 			<div
 				class={[
-					'flex min-w-0 items-center gap-2.5 @3xl/data-table:w-60 @3xl/data-table:shrink-0 short-touch:w-auto!',
+					'flex min-w-0 items-center gap-2.5 @3xl/data-table:w-60 @3xl/data-table:shrink-0 short-touch:@min-[35rem]/data-table:w-auto!',
 					sub ? 'h-4' : 'h-5'
 				]}
 			>
@@ -146,7 +148,7 @@
 						label="Strength today"
 						{segments}
 						size={sub ? 'compact' : 'default'}
-						class="w-20 @3xl/data-table:w-30 short-touch:hidden"
+						class="w-20 @3xl/data-table:w-30 short-touch:@min-[35rem]/data-table:hidden"
 					/>
 					<span class={['truncate', sub ? 'text-xs text-muted-foreground' : 'text-sm leading-4.5']}
 						>{presence.present} of {presence.statusRead} present</span
@@ -154,7 +156,7 @@
 				{/if}
 			</div>
 			<div
-				class="flex h-5 shrink-0 items-center font-mono text-xs whitespace-nowrap @3xl/data-table:w-[calc(min(22rem,35cqw)-2rem)] short-touch:w-auto!"
+				class="flex h-5 shrink-0 items-center font-mono text-xs whitespace-nowrap @3xl/data-table:w-[calc(min(22rem,35cqw)-2rem)] short-touch:@min-[35rem]/data-table:w-auto!"
 			>
 				{#if unassigned && ctx.canManageGroups}
 					<button
@@ -181,7 +183,7 @@
 		</div>
 
 		<div
-			class="flex shrink-0 justify-end @max-3xl/data-table:order-2 @3xl/data-table:w-28 short-touch:order-none! short-touch:w-auto!"
+			class="flex shrink-0 justify-end @max-3xl/data-table:order-2 @3xl/data-table:w-28 short-touch:@min-[35rem]/data-table:order-none! short-touch:@min-[35rem]/data-table:w-auto!"
 		>
 			{#if hasMenu}
 				<DropdownMenu.Root>

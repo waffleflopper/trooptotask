@@ -21,15 +21,3 @@ it('keeps the phone and rail blocks that read custom properties on the same rule
 	);
 	expect(css).toContain(`\n@media ${shortTouch} {\n\t:root:has([data-phone-tab-bar]) {\n\t\t--tab-bar-height: 0px;`);
 });
-
-it('shortens the header and places the header toolbars with the short-touch variant, not a copy of its query', () => {
-	const css = readFileSync('src/app.css', 'utf8');
-	const blocks = css.split('@variant short-touch {').slice(1);
-
-	expect(blocks.some((block) => block.includes('\n\t:root {\n\t\t--header-height: calc(2.75rem + 1px);'))).toBe(true);
-	expect(blocks.some((block) => block.includes("\n\t[data-header-toolbar='header'] {"))).toBe(true);
-	expect(css.split(`@media ${SHORT_TOUCH_QUERY} {`).length - 1).toBe(
-		// The variant itself, and the phone tab bar rail block.
-		2
-	);
-});

@@ -344,7 +344,7 @@
 	data-roster-bulk-bar
 	data-theme="dark"
 	data-header-toolbar-fill
-	class="flex h-13 max-w-full items-center gap-1.5 rounded-md border border-border pr-2 pl-4.5 shadow-xl short-touch:h-11 short-touch:gap-0 short-touch:rounded-none short-touch:border-0 short-touch:pr-1 short-touch:pl-3 short-touch:shadow-none @max-[60rem]/roster:h-auto @max-[60rem]/roster:flex-wrap @max-[60rem]/roster:gap-0 @max-[60rem]/roster:p-1 @max-[60rem]/roster:pl-3"
+	class="flex h-13 max-w-full items-center gap-1.5 rounded-md border border-border pr-2 pl-4.5 shadow-xl short-touch:h-11 short-touch:gap-0 short-touch:in-data-[header-toolbar=line]:h-auto short-touch:in-data-[header-toolbar=line]:min-h-11 short-touch:in-data-[header-toolbar=line]:flex-wrap short-touch:rounded-none short-touch:border-0 short-touch:pr-1 short-touch:pl-3 short-touch:shadow-none @max-[60rem]/roster:h-auto @max-[60rem]/roster:flex-wrap @max-[60rem]/roster:gap-0 @max-[60rem]/roster:p-1 @max-[60rem]/roster:pl-3"
 >
 	<span
 		class="pr-1.5 text-sm leading-4.5 font-semibold whitespace-nowrap short-touch:min-w-0 short-touch:truncate @max-[60rem]/roster:order-1 @max-[60rem]/roster:min-w-0 @max-[60rem]/roster:flex-1 @max-[60rem]/roster:leading-4 @max-[60rem]/roster:whitespace-normal"

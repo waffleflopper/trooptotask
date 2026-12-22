@@ -456,6 +456,35 @@ describe('PersonnelPageView', () => {
 		});
 	});
 
+	it('names the filter in the address in the Show menu of a phone on its side while its counts load', () => {
+		const realMatchMedia = window.matchMedia;
+		vi.stubGlobal('matchMedia', (query: string) =>
+			query.includes('height <= 31.25rem')
+				? { matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }
+				: realMatchMedia.call(window, query)
+		);
+		pageMock.url = new URL('http://localhost/org/org-1/personnel?show=expiring');
+		render(PersonnelPageView, { props: { ctx: makeCtx() } });
+
+		expect(screen.getAllByText('Expiring ≤ 30d').length).toBeGreaterThan(0);
+		expect(screen.queryByText('Everyone 1')).toBeNull();
+	});
+
+	it('leaves focus in the search when the roster refreshes while people are selected', async () => {
+		const main = document.body.appendChild(document.createElement('main'));
+		render(PersonnelPageView, { props: { ctx: bulkCtx() }, target: main });
+		await selectBulkPersonnel(['Select SGT Smith, Jane']);
+		const search = screen.getByRole('searchbox');
+		search.focus();
+
+		personnelStore.load([{ ...personnel[0], mos: '68C' }], 'org-1');
+		await screen.findAllByText('68C');
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(document.activeElement).toBe(search);
+		main.remove();
+	});
+
 	describe('bulk selection', () => {
 		const young = () => ({ ...makePerson(2), lastName: 'Young', slug: 'young-test' });
 		const adams = () => ({ ...makePerson(3), lastName: 'Adams', groupId: 'group-2', groupName: 'Bravo' });

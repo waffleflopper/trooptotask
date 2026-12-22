@@ -76,8 +76,8 @@ definitions.
   `Group`, `Export`, `More`) is in the 44px app header where the title would be, and the readiness counts sit under it,
   left aligned. The search folds to an icon with no room and never takes a row of its own. The `Training` heading stays
   for a screen reader.
-- `matrix-phone-scroll`: on a phone, swipes scroll the Training title and controls away first. The matrix then fills the
-  screen under the app header and scrolls by itself, with its column header and Person column stuck (step 11).
+- `matrix-phone-scroll`: on an upright phone, swipes scroll the Training title and controls away first. On a phone on its
+  side the controls stay in the header and only the counts and key scroll away. The matrix then fills the screen under the app header and scrolls by itself, with its column header and Person column stuck (step 11).
 
 ## How to get to it (user POV)
 

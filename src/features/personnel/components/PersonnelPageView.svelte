@@ -99,6 +99,8 @@
 	const filterUnavailable = $derived(
 		requestedFilter !== null && (ctx.signals.status === 'failed' || (ctx.signals.status === 'ready' && !rosterFilter))
 	);
+	/** The Show menu names the filter the address asks for while its counts load, before the roster can apply it. */
+	const showMenuFilter = $derived(filterUnavailable ? null : requestedFilter);
 	function shownByFilter(person: Personnel): boolean {
 		if (!rosterFilter) return true;
 		const row = ctx.signalRow(person);
@@ -714,14 +716,16 @@
 			requestAnimationFrame(() => restoreToolbarFocus(target, framesLeft - 1));
 		}
 	}
+	const hasSelection = $derived(selectedPeople.length > 0);
 	$effect(() => {
-		const selected = selectedPeople.length > 0;
+		const selected = hasSelection;
 		void tick().then(() => {
 			const active = document.activeElement;
 			if (!selected) {
 				if (toolbarFocus) restoreToolbarFocus(toolbarFocus);
 				toolbarFocus = null;
 			} else if (
+				shortTouch.current &&
 				active instanceof HTMLElement &&
 				active.closest('main [data-header-toolbar]:not([data-selection-bar])') &&
 				document.querySelector('[data-selection-bar][data-header-toolbar="header"]')
@@ -770,7 +774,7 @@
 			? rosterShowOptions({
 					activeCount: visibleAllActivePersonnel.length,
 					summary: signalSummary,
-					filter: rosterFilter,
+					filter: showMenuFilter,
 					statusTypes: ctx.signals.statusTypes,
 					canViewAvailability: ctx.canViewAvailability,
 					expectedChipCount: ctx.expectedChipCount
@@ -787,7 +791,7 @@
 						label: 'Show',
 						ariaLabel: 'Show only',
 						options: showOptions,
-						value: rosterFilter ? serializeRosterFilter(rosterFilter) : '',
+						value: showMenuFilter ? serializeRosterFilter(showMenuFilter) : '',
 						defaultValue: '',
 						onValueChange: (value) => showFilter(rosterFilterOfChoice(value))
 					} satisfies ToolbarItem
@@ -994,7 +998,7 @@
 				>
 					<div class="pointer-events-auto max-w-full">
 						<!-- On its side the bar takes the header's place from the toolbar, which stays in the page, hidden, for as long as
-						     people are selected. Without room for it in the header it is the one line it always was, at the bottom. -->
+						     people are selected. Without room for it in the header it is at the bottom, on one line where that fits. -->
 						<HeaderToolbar
 							needsRem={selectAllMatching ? SELECTION_BAR_SELECT_ALL_REM : SELECTION_BAR_REM}
 							data-selection-bar

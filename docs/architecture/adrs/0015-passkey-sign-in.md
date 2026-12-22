@@ -24,6 +24,8 @@ Adding or removing a passkey needs fresh proof: the authenticator code when two-
 
 A password change or reset keeps every passkey. Removing a passkey does not end sessions it already started.
 
+Adding a passkey through the app emails the account owner, so they can act if it was not them. The send runs after the response (Vercel `waitUntil`), stops after 10 seconds and never fails the registration. A failure is only logged, and nothing retries it. Supabase Auth has no notification or hook for passkeys (checked in its 2.200.0 source), so a passkey added by calling the auth API directly sends no email.
+
 Keep passkey settings out of `supabase/config.toml`. A `supabase config push` would otherwise send a local relying party to production.
 
 Local passkey testing needs Supabase CLI 2.103.0 or newer, because older releases do not pass the settings to the auth server. Browse `http://localhost`, since an IP address cannot be a relying party ID. The [identity recipe](../../../.agents/skills/verify-trooptotask/features/identity-recovery-security.md) holds the steps.

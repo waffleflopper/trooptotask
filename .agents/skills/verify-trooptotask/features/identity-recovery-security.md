@@ -62,6 +62,7 @@ suspension screen.
   no normal-use route (step 8).
 - `passkeys`: with passkeys turned on, Sign-in & security adds, renames and removes passkeys, and Sign In offers
   Sign in with a passkey. Adding and removing ask for the current password, or an authenticator code with two-factor on.
+  Adding one emails the member, and a mail failure does not stop the add.
   A verified authenticator is still asked for its code after a passkey sign-in. Closing the prompt is not an error.
   Suspended accounts and recovery or invite sessions are refused. With the switch off, neither control renders
   (step 15).
@@ -530,6 +531,11 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
       `$V password PAGE identitySecurity current "CURRENT PASSWORD" 1` and Continue: require `Passkey added.`, one
       discoverable `localhost` credential and focus on Add a passkey. Adding again on the same page reads
       `This device already has a passkey for your account.`
+    - Notice. After that add, `mail state` holds one `delivered` message to the member, subject
+      `A passkey was added to your TroopToTask account`, with no paths (`kind` reads `invitation` because it has no
+      link). A refused password or prompt adds no message. Remove the passkey, run `mail fail 1` and add again: still
+      `Passkey added.` and the row stays after reload, while the new message reads `failed`. The worker's private
+      `app.log` shows `[auth-email] Resend rejected email with status: 503` without the address. `mail restore`.
     - While a prompt or request is pending, Rename, Remove and Add a passkey are disabled, and so is Sign In on the
       login page during a passkey sign-in. Leaving that page first opens no prompt and does not move the person.
     - Rename, reload and require the new name. `Added …` reads `Not used yet` until the first passkey sign-in.

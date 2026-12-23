@@ -553,11 +553,12 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
     - Recovery reset. With a passkey saved and a second `actor --form identitySecurity` context open, run
       `auth-link PAGE recovery identitySecurity` in a fresh public context and continue. Require
       `Updating your password removes your passkeys and signs out your other devices.` above Update Password (capture at
-      390x844), then update. The reset page reaches the dashboard, the other context's next navigation lands on Sign In,
+      390x844). Fill both fields with `password PAGE identitySecurity next` as in step 3, update, and run
+      `password-commit identitySecurity` after the visible success. The reset page reaches the dashboard, the other context's next navigation lands on Sign In,
       `session-count identitySecurity` reads 1, the passkey button answers `That passkey didn't work.` with the old
       credential and Sign-in & security reads `No passkeys yet`. For `identityMfa`, Continue asks for the code first.
-      A password change on Sign-in & security keeps the passkey.
-    - Failed removal. Save a passkey again, `fault arm password-passkeys` and reset through a new link: require
+      Then save a passkey again and change the password on Sign-in & security: the passkey stays.
+    - Failed removal. With a passkey saved, `fault arm password-passkeys` and reset through a new link: require
       `Your password changed, but your passkeys may not be removed yet.` with Finish password update and no success
       panel. The first context is signed out, and its passkey still signs in. `fault restore`, then Finish password
       update reaches the dashboard and the same passkey is refused. Each reset and retry counts toward the limit of five

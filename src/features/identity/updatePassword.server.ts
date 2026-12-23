@@ -188,6 +188,8 @@ async function endOtherAccess(
 		if (listed === 0) return null;
 		if (listed === null) break;
 	}
+	// The reset stays pending either way, but a passkey removed just now may have signed in first.
+	await revokeOtherSessions(locals, attempt.expiresAt);
 	return 'passkeys';
 }
 

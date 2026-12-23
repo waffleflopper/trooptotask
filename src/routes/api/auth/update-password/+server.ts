@@ -82,7 +82,7 @@ export const POST: RequestHandler = async ({ request, locals, cookies, getClient
 					passwordUpdated: true,
 					code: 'session_revocation_pending',
 					error: passkeys
-						? 'Your passkeys could not be removed. Try again.'
+						? 'Your password changed, but your passkeys could not be removed. Try again.'
 						: 'Your password changed. Finish signing out other sessions to complete this update.'
 				},
 				{ status: 202 }

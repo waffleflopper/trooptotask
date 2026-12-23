@@ -275,14 +275,19 @@ it('accepts a passkey that was already removed by the time it is deleted', async
 	expect(h.account.passkeys).toEqual(new Set());
 });
 
-it('records the passkeys that were removed before a later removal failed', async () => {
+it.each([
+	{ failure: 'is refused', fail: async () => ({ error: { status: 500 } }) },
+	{ failure: 'throws', fail: () => Promise.reject(Error('private')) }
+])('removes the other passkeys and ends the session one started when a removal $failure', async ({ fail }) => {
 	const h = withPasskeys();
-	h.passkey.delete.mockImplementationOnce(async ({ passkeyId }) => {
+	h.passkey.delete.mockImplementationOnce(fail).mockImplementationOnce(async ({ passkeyId }) => {
+		h.account.intruderSignedIn = true;
 		h.account.passkeys.delete(passkeyId);
-		h.passkey.delete.mockResolvedValueOnce({ error: { status: 500 } });
 		return { error: null };
 	});
 	expect((await POST(h.event())).status).toBe(202);
+	expect(h.account).toEqual({ passkeys: new Set(['phone']), intruderSignedIn: false });
+	expect(await h.state()).toBe('pending');
 	expect(audited()).toEqual([
 		expect.objectContaining({
 			action: 'auth.passkey_removed',
@@ -322,7 +327,7 @@ it.each([
 		ok: false,
 		passwordUpdated: true,
 		code: 'session_revocation_pending',
-		error: 'Your passkeys could not be removed. Try again.'
+		error: 'Your password changed, but your passkeys could not be removed. Try again.'
 	});
 	expect(audited()).toContainEqual(expect.objectContaining({ action: 'auth.passkey_removal_failed' }));
 	expect(await h.state()).toBe('pending');

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { readIdentityPasskeys } from '$features/identity/index.server';
 import { passwordSessionToken } from '$features/identity/test-support/passwordSession';
 import { POST as add } from './+server';
 import { DELETE as remove, PATCH as rename } from './[id]/+server';
@@ -35,6 +36,7 @@ function account({ twoFactor = false, admitted = true, sessionId = sessionA } = 
 		verifyRegistration: vi
 			.fn()
 			.mockResolvedValue({ data: { id: passkeyId, created_at: '2026-10-01T00:00:00Z' }, error: null }),
+		list: vi.fn().mockResolvedValue({ data: [{ id: passkeyId, created_at: '2026-10-01T00:00:00Z' }], error: null }),
 		update: vi.fn().mockResolvedValue({ data: {}, error: null }),
 		delete: vi.fn().mockResolvedValue({ data: null, error: null })
 	};
@@ -63,7 +65,7 @@ function account({ twoFactor = false, admitted = true, sessionId = sessionA } = 
 		});
 		return { status: response.status, body: (await response.json()) as Record<string, unknown> };
 	}
-	return { passkey, mfa, call };
+	return { passkey, mfa, locals, call };
 }
 
 /* The promises the app asks Vercel to finish after it has answered. */
@@ -89,6 +91,7 @@ beforeEach(() => {
 	limit.mockResolvedValue({ data: [{ limited: false, retry_after_ms: 0 }], error: null });
 	passwordProof.mockImplementation(async (_id, _email, password) => (password === 'right' ? 'accepted' : 'incorrect'));
 });
+afterEach(() => vi.useRealTimers());
 
 describe('managing passkeys', () => {
 	it('refuses every change while the switch is off', async () => {
@@ -165,6 +168,29 @@ describe('managing passkeys', () => {
 			expect((await other.call(add, { ticket, credential: attestation })).status).toBe(409);
 		}
 		expect(other.passkey.verifyRegistration).not.toHaveBeenCalled();
+	});
+
+	it('accepts a ticket for five minutes and no longer', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-10-01T12:00:00Z'));
+		const a = account();
+		const ticket = (await a.call(start, { password: 'right' })).body.ticket;
+
+		vi.setSystemTime(new Date('2026-10-01T12:05:00Z'));
+		expect((await a.call(add, { ticket, credential: attestation })).status).toBe(409);
+		expect(a.passkey.verifyRegistration).not.toHaveBeenCalled();
+		vi.setSystemTime(new Date('2026-10-01T12:04:59Z'));
+		expect((await a.call(add, { ticket, credential: attestation })).status).toBe(201);
+	});
+
+	it('reads the saved passkeys only while the switch is on', async () => {
+		const a = account();
+		const read = () => readIdentityPasskeys(a.locals as unknown as Parameters<typeof readIdentityPasskeys>[0]);
+		expect(await read()).toMatchObject({ status: 'ready', passkeys: [{ id: passkeyId }] });
+		vi.stubEnv('PASSKEYS_ENABLED', '');
+		a.passkey.list.mockClear();
+		expect(await read()).toBeNull();
+		expect(a.passkey.list).not.toHaveBeenCalled();
 	});
 
 	it('removes a passkey after proof and records it', async () => {

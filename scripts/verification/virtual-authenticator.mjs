@@ -5,7 +5,7 @@ import { ownedPrintEndpoint } from './print-capture.mjs';
 const fail = (code, message) => {
 	throw new Blocked(code, message);
 };
-const usage = 'Use passkey add PAGE EXACT_URL, or passkey allow|refuse|state PAGE.';
+const usage = 'Use passkey add PAGE EXACT_URL, or passkey allow|refuse|hold|state PAGE.';
 // Chrome drops a virtual authenticator when the DevTools session that added it detaches, so each one stays
 // attached for the life of the worker.
 const attached = new Map();
@@ -43,7 +43,8 @@ async function add({ state, session, input, call }, inspectOwnership, connect) {
 
 /**
  * A platform authenticator (Face ID, fingerprint, screen lock) for one page of the owned browser. `refuse` makes the
- * next ceremony fail with the same NotAllowedError a dismissed prompt raises.
+ * next ceremony fail with the same NotAllowedError a dismissed prompt raises. `hold` leaves the next prompt open,
+ * unanswered, until the page aborts it or `allow` is used.
  */
 export async function virtualAuthenticator(
 	{ state, session, input, call },
@@ -55,9 +56,14 @@ export async function virtualAuthenticator(
 	const authenticator = attached.get(input.pageId);
 	if (!authenticator) fail('PASSKEY_PAGE', 'This page has no virtual authenticator; add one first.');
 	const { client, authenticatorId } = authenticator;
+	if (input.action === 'allow' || input.action === 'hold')
+		await client.send('WebAuthn.setAutomaticPresenceSimulation', {
+			authenticatorId,
+			enabled: input.action === 'allow'
+		});
 	if (input.action === 'allow' || input.action === 'refuse')
 		await client.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: input.action === 'allow' });
-	else if (input.action !== 'add' && input.action !== 'state') fail('PASSKEY_INPUT', usage);
+	else if (!['add', 'hold', 'state'].includes(input.action)) fail('PASSKEY_INPUT', usage);
 	const { credentials } = await client.send('WebAuthn.getCredentials', { authenticatorId });
 	// Never return a credential's private key.
 	return {

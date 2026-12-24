@@ -54,13 +54,15 @@ afterEach(() => {
 	vi.resetAllMocks();
 });
 
-it('saves the passkey the device made when another panel is asked for while the prompt is open', async () => {
-	const device = held<unknown>();
-	prompt.create.mockReturnValue(device.promise);
-	replies['/api/account/passkeys/options'] = async () =>
-		Response.json({ ticket: 'ticket-1', options: { challenge: 'AQID', user: { id: 'AQID' } } });
-	replies['/api/account/passkeys'] = async () => Response.json({ passkey: {} });
-	render(SecurityPage, {
+const newCredential = () => ({
+	id: 'new',
+	rawId: bytes(),
+	response: { clientDataJSON: bytes(), attestationObject: bytes() }
+});
+const addOptions = async () =>
+	Response.json({ ticket: 'ticket-1', options: { challenge: 'AQID', user: { id: 'AQID' } } });
+function renderSecurity() {
+	return render(SecurityPage, {
 		props: {
 			security: { hasMFA: false, currentEmail: 'synthetic@example.test', pendingEmail: null },
 			passwordCompletion: null,
@@ -72,9 +74,26 @@ it('saves the passkey the device made when another panel is asked for while the 
 			}
 		}
 	});
-	await fireEvent.click(screen.getByRole('button', { name: 'Add a passkey' }));
+}
+async function submitWithPassword(opener: string, form: string) {
+	await fireEvent.click(screen.getByRole('button', { name: opener }));
 	await fireEvent.input(screen.getByLabelText('Current password'), { target: { value: 'synthetic-password' } });
-	await fireEvent.submit(screen.getByRole('form', { name: 'Add a passkey' }));
+	await fireEvent.submit(screen.getByRole('form', { name: form }));
+}
+const submitAdd = () => submitWithPassword('Add a passkey', 'Add a passkey');
+const submitRemove = () => submitWithPassword('Remove Old key', 'Remove Old key');
+async function submitRename() {
+	await fireEvent.click(screen.getByRole('button', { name: 'Rename Old key' }));
+	await fireEvent.submit(screen.getByRole('form', { name: 'Rename Old key' }));
+}
+
+it('saves the passkey the device made when another panel is asked for while the prompt is open', async () => {
+	const device = held<unknown>();
+	prompt.create.mockReturnValue(device.promise);
+	replies['/api/account/passkeys/options'] = addOptions;
+	replies['/api/account/passkeys'] = async () => Response.json({ passkey: {} });
+	renderSecurity();
+	await submitAdd();
 	await settled();
 
 	for (const name of ['Rename Old key', 'Remove Old key']) {
@@ -82,12 +101,39 @@ it('saves the passkey the device made when another panel is asked for while the 
 		expect(trigger).toBeDisabled();
 		await fireEvent.click(trigger);
 	}
-	device.release({ id: 'new', rawId: bytes(), response: { clientDataJSON: bytes(), attestationObject: bytes() } });
+	device.release(newCredential());
 	await settled();
 
 	expect(posted.at(-1)).toMatchObject({ url: '/api/account/passkeys', body: { ticket: 'ticket-1' } });
 	expect(screen.getByRole('status')).toHaveTextContent('Passkey added.');
 	expect(screen.getByRole('button', { name: 'Add a passkey' })).toHaveFocus();
+});
+
+/* What a session that has ended gets back: the browser has already followed the reply to Sign In. */
+const signedOut = () =>
+	Object.defineProperties(new Response('{}'), {
+		redirected: { value: true },
+		url: { value: 'http://localhost/auth/login' }
+	});
+
+it.each([
+	{ action: 'asking to add one', url: '/api/account/passkeys/options', submit: submitAdd },
+	{ action: 'saving a new one', url: '/api/account/passkeys', submit: submitAdd },
+	{ action: 'renaming one', url: '/api/account/passkeys/k1', submit: submitRename },
+	{ action: 'removing one', url: '/api/account/passkeys/k1', submit: submitRemove }
+])('does not move a person who left while $action', async ({ url, submit }) => {
+	const reply = held<Response>();
+	prompt.create.mockResolvedValue(newCredential());
+	replies['/api/account/passkeys/options'] = addOptions;
+	replies[url] = () => reply.promise;
+	const view = renderSecurity();
+	await submit();
+	await settled();
+	expect(posted.at(-1)?.url).toBe(url);
+	view.unmount();
+	reply.release(signedOut());
+	await settled();
+	expect(goto).not.toHaveBeenCalled();
 });
 
 function startPasskeySignIn() {
@@ -161,4 +207,35 @@ it('does not move a person who left while their passkey was being checked', asyn
 	attempt.accept();
 	await settled();
 	expect(goto).not.toHaveBeenCalled();
+});
+
+/* A device prompt nobody answers. Only the page can close it, and Chrome refuses a second one meanwhile. */
+const unanswered = ({ signal }: { signal?: AbortSignal }) =>
+	new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)));
+
+async function openSignInPrompt() {
+	const attempt = startPasskeySignIn();
+	prompt.get.mockImplementation(unanswered);
+	await fireEvent.click(await screen.findByTestId('login-passkey'));
+	attempt.answerOptions();
+	await settled();
+	return attempt.view;
+}
+async function openAddPrompt() {
+	prompt.create.mockImplementation(unanswered);
+	replies['/api/account/passkeys/options'] = addOptions;
+	const view = renderSecurity();
+	await submitAdd();
+	await settled();
+	return view;
+}
+
+it.each([
+	{ place: 'Sign In', open: openSignInPrompt, asked: prompt.get },
+	{ place: 'Sign-in & security', open: openAddPrompt, asked: prompt.create }
+])('closes the open device prompt when the person leaves $place', async ({ open, asked }) => {
+	const view = await open();
+	const [{ signal }] = asked.mock.calls[0] as [{ signal: AbortSignal }];
+	view.unmount();
+	expect(signal?.aborted).toBe(true);
 });

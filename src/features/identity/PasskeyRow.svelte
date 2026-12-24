@@ -36,6 +36,8 @@
 	let supported = $state(true);
 	let row = $state<HTMLElement | null>(null);
 	let active = true;
+	// The browser keeps a prompt open after the page is gone, and refuses the next one until it closes.
+	const leaving = new AbortController();
 
 	const proof = $derived(askedFor ?? (hasTwoFactor ? 'code' : 'password'));
 	const proofReady = $derived(proof === 'code' ? code.length === 6 : password.length > 0);
@@ -46,6 +48,7 @@
 	});
 	onDestroy(() => {
 		active = false;
+		leaving.abort();
 	});
 
 	function reset() {
@@ -102,7 +105,8 @@
 			const started = await passkeyRequest<NonNullable<typeof approved>>(
 				'/api/account/passkeys/options',
 				'POST',
-				proofBody()
+				proofBody(),
+				() => active
 			);
 			if (!started.ok) return refuse(started);
 			approved = started.data;
@@ -113,7 +117,7 @@
 		if (!active) return;
 		let credential;
 		try {
-			credential = await createPasskey(options);
+			credential = await createPasskey(options, leaving.signal);
 		} catch (cause) {
 			// Trying again cannot help a device that already holds one.
 			if (cause instanceof DOMException && cause.name === 'InvalidStateError')
@@ -122,20 +126,20 @@
 			return;
 		}
 		if (!credential) return;
-		const saved = await passkeyRequest('/api/account/passkeys', 'POST', { ticket, credential });
+		const saved = await passkeyRequest('/api/account/passkeys', 'POST', { ticket, credential }, () => active);
 		if (saved.ok) return finish('Passkey added.');
 		approved = null;
 		refuse(saved);
 	}
 
 	async function rename(id: string) {
-		const saved = await passkeyRequest(`/api/account/passkeys/${id}`, 'PATCH', { name });
+		const saved = await passkeyRequest(`/api/account/passkeys/${id}`, 'PATCH', { name }, () => active);
 		if (saved.ok) return finish('Passkey renamed.');
 		refuse(saved);
 	}
 
 	async function remove(id: string) {
-		const removed = await passkeyRequest(`/api/account/passkeys/${id}`, 'DELETE', proofBody());
+		const removed = await passkeyRequest(`/api/account/passkeys/${id}`, 'DELETE', proofBody(), () => active);
 		if (removed.ok) return finish("Passkey removed. You can also delete it in your device's password settings.");
 		refuse(removed);
 	}

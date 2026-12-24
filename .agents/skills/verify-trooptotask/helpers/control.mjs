@@ -344,8 +344,8 @@ async function main() {
 	}
 	if (command === 'passkey') {
 		const [action, page, expectedUrl] = args;
-		if (!['add', 'allow', 'refuse', 'state'].includes(action) || args.length !== (action === 'add' ? 3 : 2))
-			throw new Error('Use passkey add PAGE EXACT_URL, or passkey allow|refuse|state PAGE.');
+		if (!['add', 'allow', 'refuse', 'hold', 'state'].includes(action) || args.length !== (action === 'add' ? 3 : 2))
+			throw new Error('Use passkey add PAGE EXACT_URL, or passkey allow|refuse|hold|state PAGE.');
 		note(await run(state, { command: 'passkey-authenticator', action, pageId: Number(page), expectedUrl }));
 		return;
 	}

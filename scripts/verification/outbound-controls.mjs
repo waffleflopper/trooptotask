@@ -82,6 +82,7 @@ export const PROVIDER_FAULTS = Object.freeze({
 	'password-update': [write('PUT', '/auth/v1/user', { body: { password: PRESENT } })],
 	'password-reconcile': [write('POST', '/rest/v1/rpc/password_change_attempt', { body: { p_action: 'reconcile' } })],
 	'password-revocation': [write('POST', '/auth/v1/logout', { query: { scope: 'others' } })],
+	'password-passkeys': [write('GET', '/auth/v1/passkeys', { status: 500 })],
 	'setup-password': [write('POST', '/auth/v1/admin/users')],
 	'setup-reconcile': [write('POST', '/rest/v1/rpc/reconcile_account_setup_claim')],
 	'setup-finalize': [write('POST', '/rest/v1/rpc/complete_account_setup_recovery')],

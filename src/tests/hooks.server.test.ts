@@ -280,7 +280,7 @@ describe('server auth hook', () => {
 			PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
 			PUBLIC_SUPABASE_ANON_KEY: 'anon-key'
 		}));
-		vi.doMock('$lib/server/env', () => ({ validateEnv: () => {} }));
+		vi.doMock('$lib/server/env', () => ({ validateEnv: () => {}, passkeysEnabled: () => false }));
 
 		const { handle } = await import('../hooks.server');
 		function createEvent(

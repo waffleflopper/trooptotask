@@ -64,8 +64,8 @@ suspension screen.
   Sign in with a passkey. Adding and removing ask for the current password, or an authenticator code with two-factor on.
   Adding one emails the member, and a mail failure does not stop the add.
   A verified authenticator is still asked for its code after a passkey sign-in. Closing the prompt is not an error.
-  Suspended accounts and recovery or invite sessions are refused. With the switch off, neither control renders
-  (step 15).
+  A password reset from a recovery link removes every passkey and signs out other devices. Suspended accounts and
+  recovery or invite sessions are refused. With the switch off, neither control renders (step 15).
 - `platform-two-factor-reset`: a platform operator opens a member's person page and runs `Reset two-factor` after a
   confirmation. The member's sessions end, their factor is removed, they are emailed and the reset is audited. The member
   then signs in with the password alone and finds Turn on two-factor in the account menu. Only an operator may run it
@@ -126,7 +126,8 @@ leaving the worker. Run `python3 -m unittest scripts.verification.test_environme
 
 The [identity recipe](identity-recovery-security.md) owns the identity faults: `password-update` (`PUT /auth/v1/user`
 with a `password` field, before commit), `password-reconcile` (the `password_change_attempt` RPC with `p_action`
-`reconcile`), `password-revocation` (`POST /auth/v1/logout?scope=others`), `setup-password`
+`reconcile`), `password-revocation` (`POST /auth/v1/logout?scope=others`), `password-passkeys`
+(`GET /auth/v1/passkeys`, answered 500), `setup-password`
 (`POST /auth/v1/admin/users`), `setup-reconcile` (`rpc/reconcile_account_setup_claim`) and `setup-finalize` /
 `setup-finalize-lost-ack` (`rpc/complete_account_setup_recovery`).
 
@@ -538,6 +539,10 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
       `app.log` shows `[auth-email] Resend rejected email with status: 503` without the address. `mail restore`.
     - While a prompt or request is pending, Rename, Remove and Add a passkey are disabled, and so is Sign In on the
       login page during a passkey sign-in. Leaving that page first opens no prompt and does not move the person.
+    - Leave an open prompt. `passkey hold PAGE` leaves the next prompt unanswered. Start Sign in with a passkey, follow
+      `Forgot password?` and `Back to sign in`, run `passkey allow PAGE` and press the button again: it signs in with no
+      alert. Do the same with Add a passkey on an account with none, leaving through the sidebar and returning through
+      the account menu's Account, then Sign-in & security: the second Add reads `Passkey added.`
     - Rename, reload and require the new name. `Added …` reads `Not used yet` until the first passkey sign-in.
     - Sign out and choose Sign in with a passkey: the dashboard opens, and `/auth/login?next=/org/ORG_A/personnel`
       lands on Personnel. With `passkey refuse`, the same button leaves the form as it was, with no alert and focus back
@@ -551,6 +556,22 @@ bytes, and accented letters and emoji count as 2 to 4 each.` The setup, invite a
     - Refusals. On a recovery link's Reset Password page, `evaluate_script` a `POST /api/account/passkeys/options` with
       body `{}` and `redirect: 'manual'`: it must redirect (a signed-in page answers 400 asking for proof). A suspended
       account that already holds a passkey gets the same alert as a removed one, and `session-count` reads 0.
+    - Recovery reset. With a passkey saved and a second `actor --form identitySecurity` context open, run
+      `auth-link PAGE recovery identitySecurity` in a fresh public context and continue. Require
+      `Updating your password removes your passkeys and signs out your other devices.` above Update Password (capture at
+      390x844). Fill both fields with `password PAGE identitySecurity next` as in step 3, update, and run
+      `password-commit identitySecurity` after the visible success. The reset page reaches the dashboard, the other context's next navigation lands on Sign In,
+      `session-count identitySecurity` reads 1, the passkey button answers `That passkey didn't work.` with the old
+      credential and Sign-in & security reads `No passkeys yet`. For `identityMfa`, Continue asks for the code first.
+      Then, in a fresh `actor --form identitySecurity` context, save a passkey and change the password on
+      Sign-in & security: the passkey stays.
+    - Failed removal. With a passkey saved, `fault arm password-passkeys` and reset through a new link: require
+      `Your password changed, but your passkeys may not be removed yet.` with Finish password update and no success
+      panel. The first context is signed out, and its passkey still signs in. `fault restore`, then Finish password
+      update reaches the dashboard and the same passkey is refused. Each reset and retry counts toward the limit of five
+      password updates in fifteen minutes.
+    - Switch off. On a default worker the Reset Password page shows no passkey sentence, and a reset completes as in
+      step 3.
     - Layout. The row and both forms at 390x844, 844x390 and 1280x800, and at 200% text (`<html>` font size `200%`),
       clip nothing.
 

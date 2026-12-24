@@ -2,6 +2,7 @@ vi.mock('$lib/server/supabase', () => ({ getAdminClient: () => ({ rpc: attemptSt
 import { attemptStore } from '../../../../features/identity/test-support/passwordAttempt';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createServerClient } from '@supabase/ssr';
+vi.mock('$env/dynamic/private', () => ({ env: { PASSKEYS_ENABLED: '' } }));
 import { POST } from './+server';
 
 vi.mock('$env/static/public', () => ({

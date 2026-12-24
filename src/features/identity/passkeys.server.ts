@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { createClient, type Session, type User } from '@supabase/supabase-js';
+import { waitUntil } from '@vercel/functions';
 import { z } from 'zod';
 import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from '$env/static/public';
 import { checkDurableRateLimit } from '$lib/access/index.server';
@@ -7,6 +8,7 @@ import { auditLog } from '$lib/audit/index.server';
 import type { Database, SupabaseClient } from '$lib/server/database';
 import { passkeysEnabled } from '$lib/server/env';
 import { readAccountSuspension } from './accountSuspension.server';
+import { sendPasskeyAddedNotice } from './authEmailDelivery.server';
 import type { AdmittedActor, PasskeyList, PasskeySummary } from './contracts';
 import { admitMfaCodeAttempt } from './mfaCodeRateLimit.server';
 import { getIdentitySessionScope, signWithAccountSecret } from './mfaGate.server';
@@ -377,6 +379,11 @@ export async function finishPasskeyRegistration(
 			? { status: 'expired' }
 			: providerFailure(error, { status: 'not-added' });
 	}
+	/*
+	 * The passkey now exists at the provider, so nothing here may fail the request.
+	 * The send runs past the response, and Vercel keeps the function alive until it settles.
+	 */
+	if (scope.user.email) waitUntil(sendPasskeyAddedNotice(scope.user.email));
 	await auditLog(
 		{ action: 'auth.passkey_added', resourceType: 'user', resourceId: scope.userId },
 		{ userId: scope.userId }

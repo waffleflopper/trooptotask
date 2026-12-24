@@ -90,9 +90,13 @@ export function sendPublicRecoveryEmail(email: string, redirectTo: string): Prom
 	return sendAuthEmail({ supabase: getAdminClient(), type: 'recovery', email, redirectTo });
 }
 
-export async function sendTwoFactorResetNotice(
+/* Account notices carry no link or token, only plain paragraphs. */
+async function sendAccountNotice(
 	email: string,
-	fetchImpl: typeof fetch = fetch
+	subject: string,
+	paragraphs: string[],
+	fetchImpl: typeof fetch,
+	signal?: AbortSignal
 ): Promise<Exclude<AuthEmailResult, 'user_not_found'>> {
 	const apiKey = env.RESEND_API_KEY ?? process.env.RESEND_API_KEY;
 	const from = env.RESEND_FROM_EMAIL ?? process.env.RESEND_FROM_EMAIL;
@@ -100,14 +104,14 @@ export async function sendTwoFactorResetNotice(
 		console.error('[auth-email] Resend delivery is not configured');
 		return 'failed';
 	}
-	const subject = 'Two-factor was reset on your TroopToTask account';
-	const text = `A TroopToTask platform operator reset two-factor on your account, and you were signed out on every device.\n\nSign in with your password. To turn two-factor back on, open your account menu and choose "Turn on two-factor".\n\nIf you did not ask for this, contact ${SUPPORT_EMAIL}.`;
-	const html = `<p>A TroopToTask platform operator reset two-factor on your account, and you were signed out on every device.</p><p>Sign in with your password. To turn two-factor back on, open your account menu and choose &quot;Turn on two-factor&quot;.</p><p>If you did not ask for this, contact ${SUPPORT_EMAIL}.</p>`;
+	const text = paragraphs.join('\n\n');
+	const html = paragraphs.map((paragraph) => `<p>${escapeHtmlAttribute(paragraph)}</p>`).join('');
 	try {
 		const response = await fetchImpl('https://api.resend.com/emails', {
 			method: 'POST',
 			headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-			body: JSON.stringify({ from, to: [email], subject, text, html })
+			body: JSON.stringify({ from, to: [email], subject, text, html }),
+			signal
 		});
 		if (!response.ok) {
 			console.error('[auth-email] Resend rejected email with status:', response.status);
@@ -118,4 +122,43 @@ export async function sendTwoFactorResetNotice(
 		return 'failed';
 	}
 	return 'sent';
+}
+
+export function sendTwoFactorResetNotice(email: string, fetchImpl: typeof fetch = fetch) {
+	return sendAccountNotice(
+		email,
+		'Two-factor was reset on your TroopToTask account',
+		[
+			'A TroopToTask platform operator reset two-factor on your account, and you were signed out on every device.',
+			'Sign in with your password. To turn two-factor back on, open your account menu and choose "Turn on two-factor".',
+			`If you did not ask for this, contact ${SUPPORT_EMAIL}.`
+		],
+		fetchImpl
+	);
+}
+
+export function sendPasskeyAddedNotice(email: string, fetchImpl: typeof fetch = fetch) {
+	const when = new Intl.DateTimeFormat('en-US', {
+		year: 'numeric',
+		month: 'long',
+		day: 'numeric',
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23',
+		timeZone: 'UTC',
+		timeZoneName: 'short'
+	}).format(new Date());
+	return sendAccountNotice(
+		email,
+		'A passkey was added to your TroopToTask account',
+		[
+			`A passkey was added to your TroopToTask account on ${when}.`,
+			"If you added it, you don't need to do anything.",
+			'If you didn\'t, open Account > Sign-in & security and choose "Remove" next to it under "Passkeys".',
+			'Then reset your password with "Forgot password?" on the sign-in page. A reset removes every passkey on your account and signs out your other devices.',
+			`Then contact support at ${SUPPORT_EMAIL}.`
+		],
+		fetchImpl,
+		AbortSignal.timeout(10_000)
+	);
 }

@@ -99,6 +99,7 @@
 		"@sveltejs/adapter-vercel": "^7.0.2",
 		"@tailwindcss/vite": "^4.3.4",
 		"@vercel/analytics": "^2.0.1",
+		"@vercel/functions": "^3.6.0",
 		"@vercel/speed-insights": "^2.0.0",
 		"bits-ui": "^2.19.5",
 		"clsx": "^2.1.1",

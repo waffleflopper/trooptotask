@@ -1,11 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { readIdentityPasskeys } from '$features/identity/index.server';
 import { passwordSessionToken } from '$features/identity/test-support/passwordSession';
 import { POST as add } from './+server';
 import { DELETE as remove, PATCH as rename } from './[id]/+server';
 import { POST as start } from './options/+server';
 
-const { audit, limit, passwordProof } = vi.hoisted(() => ({ audit: vi.fn(), limit: vi.fn(), passwordProof: vi.fn() }));
+const { audit, limit, passwordProof, mail } = vi.hoisted(() => ({
+	audit: vi.fn(),
+	limit: vi.fn(),
+	passwordProof: vi.fn(),
+	mail: vi.fn()
+}));
 vi.mock('$env/dynamic/private', () => ({ env: process.env }));
 vi.mock('$lib/audit/index.server', () => ({ auditLog: audit }));
 vi.mock('$lib/server/supabase', () => ({ getAdminClient: () => ({ rpc: limit }) }));
@@ -63,8 +68,25 @@ function account({ twoFactor = false, admitted = true, sessionId = sessionA } = 
 	return { passkey, mfa, locals, call };
 }
 
+/* The promises the app asks Vercel to finish after it has answered. */
+let afterResponse: Promise<unknown>[] = [];
+Object.assign(globalThis, {
+	[Symbol.for('@vercel/request-context')]: {
+		get: () => ({ waitUntil: (work: Promise<unknown>) => void afterResponse.push(work) })
+	}
+});
+
+async function addPasskey(a: ReturnType<typeof account>) {
+	const { body } = await a.call(start, { password: 'right' });
+	return a.call(add, { ticket: body.ticket, credential: attestation });
+}
+
 beforeEach(() => {
 	vi.resetAllMocks();
+	afterResponse = [];
+	vi.stubGlobal('fetch', mail.mockResolvedValue({ ok: true, status: 200 }));
+	vi.stubEnv('RESEND_API_KEY', 'synthetic-resend-key');
+	vi.stubEnv('RESEND_FROM_EMAIL', 'TroopToTask <noreply@example.test>');
 	vi.stubEnv('PASSKEYS_ENABLED', 'true');
 	limit.mockResolvedValue({ data: [{ limited: false, retry_after_ms: 0 }], error: null });
 	passwordProof.mockImplementation(async (_id, _email, password) => (password === 'right' ? 'accepted' : 'incorrect'));
@@ -183,5 +205,60 @@ describe('managing passkeys', () => {
 		expect((await a.call(rename, { name: '  ' })).status).toBe(400);
 		expect((await a.call(rename, { name: '  Work phone  ' })).status).toBe(200);
 		expect(a.passkey.update.mock.calls).toEqual([[{ passkeyId, friendlyName: 'Work phone' }]]);
+	});
+});
+
+describe('telling the owner a passkey was added', () => {
+	it('sends one email that says when, and what to do, with nothing to click', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-01T00:00:00Z') });
+		onTestFinished(() => void vi.useRealTimers());
+		const a = account();
+		a.passkey.verifyRegistration.mockResolvedValue({ data: { id: passkeyId, created_at: 'not-a-date' }, error: null });
+		expect((await addPasskey(a)).status).toBe(201);
+		await Promise.all(afterResponse);
+		expect(afterResponse).toHaveLength(1);
+		expect(mail).toHaveBeenCalledOnce();
+		const message = JSON.parse(mail.mock.calls[0]![1].body) as { to: string[]; text: string; html: string };
+		expect(message.to).toEqual(['owner@example.test']);
+		expect(message.text).toContain('on October 1, 2026 at 00:00 UTC.');
+		expect(message.text).toContain('Account > Sign-in & security');
+		expect(message.text).toContain('"Forgot password?"');
+		expect(message.text).toContain('support@trooptotask.org');
+		expect(`${message.text}${message.html}`).not.toMatch(/https?:|href=|198\.51\.100\.1/);
+	});
+
+	it('sends nothing when the passkey was not added', async () => {
+		const refused = account();
+		expect((await refused.call(add, { ticket: 'not-a-ticket', credential: attestation })).status).toBe(409);
+		const failed = account();
+		failed.passkey.verifyRegistration.mockResolvedValue({ data: null, error: { status: 422 } });
+		expect((await addPasskey(failed)).status).toBe(400);
+		expect(mail).not.toHaveBeenCalled();
+	});
+
+	it('reports success when the mail provider refuses, and logs it without the address', async () => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		mail.mockResolvedValue({ ok: false, status: 503 });
+		expect((await addPasskey(account())).status).toBe(201);
+		await Promise.all(afterResponse);
+		expect(log.mock.calls).toEqual([['[auth-email] Resend rejected email with status:', 503]]);
+		log.mockRestore();
+	});
+
+	it('answers without waiting for a hung mail provider, then gives up on it', async () => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const deadline = new AbortController();
+		const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal);
+		mail.mockImplementation(
+			(_url, { signal }: RequestInit) =>
+				new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)))
+		);
+		expect((await addPasskey(account())).status).toBe(201);
+		expect(timeout).toHaveBeenCalledWith(10_000);
+		deadline.abort();
+		await Promise.all(afterResponse);
+		expect(log.mock.calls).toEqual([['[auth-email] Resend delivery failed']]);
+		timeout.mockRestore();
+		log.mockRestore();
 	});
 });

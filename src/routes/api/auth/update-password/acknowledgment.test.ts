@@ -6,6 +6,7 @@ vi.mock('$features/identity/passwordUpdateRateLimit.server', () => ({
 	checkPasswordUpdateRateLimit: async () => ({ limited: false })
 }));
 vi.mock('$lib/audit/index.server', () => ({ auditLog: vi.fn() }));
+vi.mock('$env/dynamic/private', () => ({ env: { PASSKEYS_ENABLED: '' } }));
 import { POST } from './+server';
 const user = { id: 'actor', email: 'actor@example.test' };
 function fixture() {

@@ -26,6 +26,7 @@
 	import type { MfaStatus } from '$features/identity/contracts';
 
 	const hasSession = $derived(page.data.hasSession);
+	const removesPasskeys = $derived(page.data.removesPasskeys === true);
 
 	let password = $state('');
 	let confirmPassword = $state('');
@@ -278,6 +279,7 @@
 		{:else if completion}
 			<PasswordCompletion
 				state={completion}
+				{removesPasskeys}
 				onrestart={async () => {
 					completion = null;
 					await tick();
@@ -349,11 +351,18 @@
 					{/snippet}
 				</AuthField>
 
+				{#if removesPasskeys}
+					<p id="passkey-removal-notice" class="text-sm text-muted-foreground">
+						Updating your password removes your passkeys and signs out your other devices.
+					</p>
+				{/if}
+
 				<Button
 					variant="accent"
 					size="lg"
 					type="submit"
 					class="w-full"
+					aria-describedby={removesPasskeys ? 'passkey-removal-notice' : undefined}
 					disabled={!canSubmit || loading}
 					aria-busy={loading || undefined}
 					>{#if loading}<Spinner />Updating Password...{:else}Update Password{/if}</Button

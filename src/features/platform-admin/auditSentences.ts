@@ -189,6 +189,7 @@ const REGISTRY: Record<string, RegistryEntry> = {
 	),
 	'auth.password_update_rate_limited': entry('security', 'warning', () => 'Password updates hit the rate limit'),
 	'auth.session_revoke_failed': entry('security', 'warning', (s) => `Signing ${s.target} out everywhere failed`),
+	'auth.passkey_removal_failed': entry('security', 'warning', (s) => `Removing the passkeys of ${s.target} failed`),
 	'security.rate_limit_exceeded': entry('security', 'warning', () => 'A client exceeded a rate limit'),
 	announcement_create: entry(null, 'info', (s) => `${s.actor} created the announcement ${s.target}`),
 	announcement_activate: entry(null, 'info', (s) => `${s.actor} turned on the announcement ${s.target}`),

@@ -3,6 +3,7 @@ import { mapProviderPasswordError, validatePassword } from './passwordPolicy';
 import type { PasswordCompletionState, PendingAuthFlow } from './contracts';
 import { passwordAttempt, type PasswordAttempt } from './passwordCompletion.server';
 import { checkSessionAssurance } from './sessionAssurance.server';
+import { removePasskeysForRecovery } from './passkeys.server';
 import { verifyPasswordProof } from './passwordProof.server';
 import { checkPasswordUpdateRateLimit } from './passwordUpdateRateLimit.server';
 import { durableRateLimitAuditDetails } from '$lib/access/index.server';
@@ -32,7 +33,7 @@ type PasswordUpdateResult =
 	  }
 	| { status: 'invalid-password'; error: string }
 	| { status: 'reconciliation'; state: PasswordCompletionState; error: string | null }
-	| { status: 'revocation-pending'; userId: string }
+	| { status: 'revocation-pending'; userId: string; remaining: 'sessions' | 'passkeys' }
 	| {
 			status: 'limited';
 			retryAfterSeconds: number;
@@ -169,15 +170,36 @@ async function revokeOtherSessions(locals: PasswordUpdateIdentity, expiresAt: nu
 	}
 }
 
+// A passkey can sign in until it is deleted, so a pass that removed any is followed by another sign-out.
+const REMOVAL_PASSES = 3;
+
+/*
+ * Signs out the other sessions. A recovery also removes every passkey. Sessions end first, so an unexpired token
+ * cannot add a passkey after the list is read, and only a list that is empty after a sign-out finishes the job.
+ */
+async function endOtherAccess(
+	locals: PasswordUpdateIdentity,
+	attempt: PasswordAttempt
+): Promise<'sessions' | 'passkeys' | null> {
+	for (let pass = 0; pass < REMOVAL_PASSES; pass++) {
+		if (!(await revokeOtherSessions(locals, attempt.expiresAt))) return 'sessions';
+		if (attempt.flow !== 'recovery') return null;
+		const listed = await removePasskeysForRecovery(locals.supabase, locals.user!.id);
+		if (listed === 0) return null;
+		if (listed === null) break;
+	}
+	// The reset stays pending either way, but a passkey removed just now may have signed in first.
+	await revokeOtherSessions(locals, attempt.expiresAt);
+	return 'passkeys';
+}
+
 async function finishPasswordCompletion(
 	locals: PasswordUpdateIdentity,
 	attempt: PasswordAttempt
 ): Promise<PasswordUpdateResult> {
 	if (attempt.state !== 'complete') {
-		const revoked = await revokeOtherSessions(locals, attempt.expiresAt);
-		if (!revoked) {
-			return { status: 'revocation-pending', userId: locals.user!.id };
-		}
+		const remaining = await endOtherAccess(locals, attempt);
+		if (remaining) return { status: 'revocation-pending', userId: locals.user!.id, remaining };
 		const completed = await passwordAttempt(locals, 'complete', attempt.id);
 		if (!completed || typeof completed === 'string' || completed.state !== 'complete')
 			return reconciliationResult(completed);

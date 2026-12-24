@@ -19,11 +19,14 @@
 	let error = $state('');
 	let button = $state<HTMLButtonElement | null>(null);
 	let active = true;
+	// The browser keeps a prompt open after the page is gone, and refuses the next one until it closes.
+	const leaving = new AbortController();
 	onMount(() => {
 		supported = passkeysSupported();
 	});
 	onDestroy(() => {
 		active = false;
+		leaving.abort();
 	});
 
 	async function signIn() {
@@ -43,7 +46,7 @@
 				error = started.error;
 				return;
 			}
-			const credential = await getPasskey(started.data.options);
+			const credential = await getPasskey(started.data.options, leaving.signal);
 			if (!credential || !active) return;
 			const finished = await passkeyRequest<{ redirectTo: string }>(
 				'/api/auth/passkey/sign-in/verify',

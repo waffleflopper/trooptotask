@@ -418,3 +418,36 @@ export async function removePasskey(
 	);
 	return { status: 'ok' };
 }
+
+/*
+ * A password recovery removes every passkey, so one added by whoever got in earlier stops working. Returns how
+ * many the account listed, or null when they may not all be gone. With the switch off it makes no passkey call,
+ * because an auth server with passkeys turned off refuses them.
+ */
+export async function removePasskeysForRecovery(supabase: SupabaseClient, userId: string): Promise<number | null> {
+	if (!passkeysEnabled()) return 0;
+	const listed = await supabase.auth.passkey.list().catch(() => null);
+	if (!listed || listed.error || !Array.isArray(listed.data)) return null;
+
+	// One that cannot be removed must not leave the others working.
+	let removed = 0;
+	let failed = false;
+	for (const { id } of listed.data) {
+		const deleted = await supabase.auth.passkey.delete({ passkeyId: id }).catch(() => null);
+		if (deleted && !deleted.error) removed += 1;
+		// 404 means another request removed it after the list was read.
+		else if (deleted?.error?.status !== 404) failed = true;
+	}
+	if (removed) {
+		await auditLog(
+			{
+				action: 'auth.passkey_removed',
+				resourceType: 'user',
+				resourceId: userId,
+				details: { method: 'password_recovery', count: removed }
+			},
+			{ userId }
+		);
+	}
+	return failed ? null : listed.data.length;
+}

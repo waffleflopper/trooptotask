@@ -13,6 +13,7 @@ vi.mock('$lib/audit/index.server', () => ({ auditLog }));
 
 const proofProvider = vi.hoisted(() => ({ auth: {} as Record<string, unknown> }));
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: proofProvider.auth }) }));
+vi.mock('$env/dynamic/private', () => ({ env: { PASSKEYS_ENABLED: '' } }));
 import { POST } from './+server';
 
 function fixture(authFlow?: 'recovery' | 'invite') {

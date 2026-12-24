@@ -11,12 +11,15 @@
 		state: completionState,
 		oncomplete,
 		onrestart,
-		autofocus = true
+		autofocus = true,
+		removesPasskeys = false
 	}: {
 		state: Exclude<PasswordCompletionState, null>;
 		oncomplete: () => void | Promise<void>;
 		onrestart?: () => void | Promise<void>;
 		autofocus?: boolean;
+		/** A recovery with passkeys on also has passkeys left to remove while pending. */
+		removesPasskeys?: boolean;
 	} = $props();
 	let currentState = $derived(completionState);
 	let loading = $state(false);
@@ -96,7 +99,9 @@
 						? 'This attempt did not commit. Start a new password update to try again.'
 						: currentState === 'expired'
 							? 'This attempt expired or belongs to another session. Try starting a new password update. An unfinished update in another session must expire first.'
-							: 'Your password changed. Finish signing out other sessions to complete this update.'}
+							: removesPasskeys
+								? 'Your password changed, but your passkeys may not be removed yet. Finish this update to remove them and sign out other devices.'
+								: 'Your password changed. Finish signing out other sessions to complete this update.'}
 	/>
 	{#if error}<AuthNotice tone="error" message={error} />{/if}
 	<form bind:this={form} onsubmit={submit}>

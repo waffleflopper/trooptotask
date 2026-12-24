@@ -64,10 +64,11 @@ export const POST: RequestHandler = async ({ request, locals, cookies, getClient
 				},
 				{ status: result.state === 'unavailable' ? 503 : 409 }
 			);
-		case 'revocation-pending':
+		case 'revocation-pending': {
+			const passkeys = result.remaining === 'passkeys';
 			await auditLog(
 				{
-					action: 'auth.session_revoke_failed',
+					action: passkeys ? 'auth.passkey_removal_failed' : 'auth.session_revoke_failed',
 					resourceType: 'user',
 					resourceId: result.userId,
 					severity: 'warning',
@@ -80,10 +81,13 @@ export const POST: RequestHandler = async ({ request, locals, cookies, getClient
 					ok: false,
 					passwordUpdated: true,
 					code: 'session_revocation_pending',
-					error: 'Your password changed. Finish signing out other sessions to complete this update.'
+					error: passkeys
+						? 'Your password changed, but your passkeys could not be removed. Try again.'
+						: 'Your password changed. Finish signing out other sessions to complete this update.'
 				},
 				{ status: 202 }
 			);
+		}
 		case 'limited':
 			await auditLog(
 				{
